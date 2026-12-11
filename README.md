@@ -374,13 +374,6 @@ Prompt logs and session records are maintained in the root-level [`prompts/`](fi
 - Feature-by-feature incremental development with `lint`, `typecheck`, and test verification before committing.
 - AI-assisted commits follow the assessment's co-author trailer convention where applicable.
 
----
-
-## Future Improvements
-
-- Automated background cleanup job for expired `EmailVerificationToken` records.
-- Moving `country-state-city` lookup data to a lightweight backend endpoint to reduce the lazy-loaded `EventForm` bundle size.
-- Replacing placeholder screenshots with final captured screenshots before submission.
 
 ---
 
