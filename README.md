@@ -387,5 +387,5 @@ Prompt logs and session records are maintained in the root-level [`prompts/`](fi
 ## Author and Repository
 
 - **Author:** Pattani Divy
-- **GitHub Profile:** `<YOUR_GITHUB_PROFILE_URL>`
-- **Repository URL:** `<YOUR_REPOSITORY_URL>`
+- **GitHub Profile:** https://github.com/ONLYCAKE
+- **Repository URL:** https://github.com/ONLYCAKE/kata_event_ticket_booking_system
