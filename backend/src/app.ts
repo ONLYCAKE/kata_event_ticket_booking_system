@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { env } from './config/env';
 import { errorHandler } from './middleware/error-handler';
 import authRouter from './modules/auth/auth.routes';
+import eventsRouter from './modules/events/events.routes';
 
 const app = express();
 
@@ -29,6 +30,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api/events', eventsRouter);
 
 app.use(errorHandler);
 
