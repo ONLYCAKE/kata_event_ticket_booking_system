@@ -115,6 +115,23 @@ Jest loads `backend/.env.test` via `tests/setupEnv.ts` and refuses to run if `DA
 - `EVENT_CODE_ALREADY_EXISTS` (`409`), `EVENT_NOT_FOUND` (`404`), `EVENT_HAS_BOOKINGS` (`409`), `VALIDATION_ERROR` (`422`).
 - Run event tests: `cd backend && npm test -- tests/integration/events.test.ts`
 
+## Booking Engine (Phase 4)
+
+### Endpoint
+- `POST /api/events/:id/book` — Protected (`authenticate`, `verifyCsrf`, `requirePermission('bookings:create')`).
+  - Body: `{ "tickets": 2 }` (strictly validated positive integer `1..10000`; extra fields like `userId`, `totalPrice`, or `status` are rejected with `422 VALIDATION_ERROR`).
+  - Returns `201 Created` with `{ booking: { id, eventId, tickets, totalPrice, status, bookedAt }, event: { id, name, availableSeats } }`.
+
+### Transaction & Concurrency Strategy (Why Overselling Is Prevented)
+1. All booking steps execute inside `prisma.$transaction` under PostgreSQL `READ COMMITTED`.
+2. `decrementEventSeatsIfAvailable` runs a conditional `UPDATE` (`WHERE id = $1 AND availableSeats >= $tickets AND startsAt > $now`). PostgreSQL acquires a row-level exclusive lock on the event row: a concurrent request waits for the first transaction to commit, then re-evaluates the `WHERE` predicate against the updated `availableSeats`. If insufficient seats remain, `0` rows are updated and the second request fails with `409 INSUFFICIENT_SEATS`.
+3. `totalPrice` is computed inside the transaction using `Prisma.Decimal` (`event.ticketPrice.mul(tickets)`) and stored as a historical snapshot on `Booking`.
+4. If `Booking` creation fails, PostgreSQL rolls back the entire transaction, restoring `availableSeats`.
+
+### Error Codes & Tests
+- `EVENT_NOT_FOUND` (`404`), `EVENT_ALREADY_STARTED` (`409`), `INSUFFICIENT_SEATS` (`409`), `VALIDATION_ERROR` (`422`).
+- Run booking & concurrency tests: `cd backend && npm test -- tests/integration/bookings.test.ts`
+
 ## Getting Started
 
 ### Backend
