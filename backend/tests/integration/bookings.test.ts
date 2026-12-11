@@ -387,5 +387,50 @@ describe('Booking Engine Integration & Concurrency Tests (BOOK-001..BOOK-042)', 
       expect(confirmedBookings[0].tickets).toBe(4);
       expect(confirmedBookings[0].totalPrice.toFixed(2)).toBe('1800.00');
     });
+
+    it('Scenario B: Multi-customer concurrent booking (10 seats, 4 customers x 3 seats) prevents overselling and lost deductions', async () => {
+      const multiEvent = await prisma.event.create({
+        data: {
+          eventCode: 'MULTI-RACE-1',
+          name: 'Multi Customer Race',
+          venue: 'Main Arena',
+          category: EventCategory.CONCERT,
+          startsAt: new Date('2027-05-01T18:00:00.000Z'),
+          ticketPrice: '300.00',
+          availableSeats: 10,
+        },
+      });
+
+      const customers = await Promise.all([
+        registerAndLoginCustomer('Multi 1', 'multi-1@example.com'),
+        registerAndLoginCustomer('Multi 2', 'multi-2@example.com'),
+        registerAndLoginCustomer('Multi 3', 'multi-3@example.com'),
+        registerAndLoginCustomer('Multi 4', 'multi-4@example.com'),
+      ]);
+
+      const responses = await Promise.all(
+        customers.map((c) =>
+          request(app)
+            .post(`/api/events/${multiEvent.id}/book`)
+            .set('Cookie', [c.cookie, `${CSRF_COOKIE_NAME}=${c.csrf}`])
+            .set('X-CSRF-Token', c.csrf)
+            .send({ tickets: 3 })
+        )
+      );
+
+      const successes = responses.filter((r) => r.status === 201);
+      const conflicts = responses.filter((r) => r.status === 409);
+
+      expect(successes).toHaveLength(3);
+      expect(conflicts).toHaveLength(1);
+
+      const updatedEvent = await prisma.event.findUniqueOrThrow({ where: { id: multiEvent.id } });
+      expect(updatedEvent.availableSeats).toBe(1);
+
+      const confirmedBookings = await prisma.booking.findMany({
+        where: { eventId: multiEvent.id, status: BookingStatus.CONFIRMED },
+      });
+      expect(confirmedBookings).toHaveLength(3);
+    });
   });
 });
