@@ -21,6 +21,7 @@ function readCookie(name: string): string | null {
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api',
+  timeout: 15000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -51,6 +52,14 @@ export function extractApiError(error: unknown): ParsedApiError {
   if (axios.isAxiosError(error)) {
     const axiosErr = error as AxiosError<ApiErrorResponse>;
     if (!axiosErr.response) {
+      if (axiosErr.code === 'ECONNABORTED') {
+        return {
+          code: 'REQUEST_TIMEOUT',
+          message: 'The request timed out. Please try again.',
+          isNetworkError: true,
+        };
+      }
+
       return {
         code: 'NETWORK_ERROR',
         message: 'Unable to reach the server. Please check your connection and try again.',
