@@ -1,208 +1,237 @@
 # Event Ticket Booking System
 
-Full-stack Event Ticket Booking System built for the Incubyte TDD Kata using Test-Driven Development (Red-Green-Refactor).
+### 1. Project Overview
 
-## Technology Stack
+A full-stack Event Ticket Booking System built for the **Incubyte TDD Kata** using Test-Driven Development (Red-Green-Refactor), PostgreSQL transactional integrity, and database-driven Role-Based Access Control (RBAC).
 
-- **Backend:** Node.js, Express.js, TypeScript, PostgreSQL, Prisma ORM, bcrypt, Zod, Jest, Supertest
-- **Frontend:** React, Vite, TypeScript, Tailwind CSS, React Router, Lucide React, Vitest, React Testing Library
+It solves common ticketing reliability challenges: preventing overselling under concurrent requests, preserving historical booking prices, enforcing strict booking ownership, and restoring seats atomically upon cancellation.
 
-## Project Structure
+---
+
+### 2. Features
+
+**Customer:**
+- Public registration (`CUSTOMER` role assigned on backend) and cookie-based JWT login
+- Upcoming event discovery (`/`) with pagination
+- Multi-filter event search (`/events` — name, venue, category, date range, price range)
+- Event details & decimal-safe ticket quantity selection (`/events/:id`)
+- Transactional ticket booking (`POST /api/events/:id/book`)
+- Booking history (`/my-bookings`) and eligible booking cancellation (`POST /api/bookings/:id/cancel`)
+
+**Admin:**
+- Controlled `ADMIN` bootstrap via environment variables
+- Admin Dashboard (`/admin`) displaying live upcoming event metrics
+- Event Management (`/admin/events`) with search, category filter, and pagination
+- Create Event (`/admin/events/create`) and Edit Event (`/admin/events/:id/edit`)
+- Delete eligible events (blocked with `409 EVENT_HAS_BOOKINGS` when booking history exists)
+- Atomic seat inventory addition (`POST /api/events/:id/add-seats`)
+- Dynamic database-backed permissions (`Role → RolePermission → Permission`)
+
+---
+
+### 3. Technology Stack
+
+- **Backend:** Node.js, Express.js, TypeScript, PostgreSQL, Prisma ORM, JWT (`jsonwebtoken`), `bcrypt`, `zod`, `cookie-parser`, `helmet`, `cors`, `express-rate-limit`
+- **Frontend:** React 19, Vite 6, TypeScript, Tailwind CSS v4, React Router v7, Axios, React Hook Form, Zod, Lucide React
+- **Testing & Quality:** Jest, Supertest, Vitest, React Testing Library, `@testing-library/jest-dom`, Playwright, ESLint, Prettier
+
+---
+
+### 4. Architecture
+
+- **Backend Layered Flow:** `Routes → Middleware (authenticate, verifyCsrf, requirePermission, validateBody/Query/Params) → Controller → Service (transactions & business rules) → Repository (Prisma) → PostgreSQL`
+- **Authentication & CSRF:** JWT (`sub`, `jti`) issued in an `HttpOnly`, `SameSite=Lax` cookie (`access_token`) alongside a readable `csrf_token` cookie verified via `X-CSRF-Token` on state-changing requests.
+- **Dynamic RBAC:** `authenticate` loads the user's current role and permissions from PostgreSQL on every request so permission updates take effect immediately without re-issuing JWTs.
+- **Booking & Cancellation Transactions:**
+  - Booking executes a conditional `UPDATE` (`WHERE id = $1 AND availableSeats >= N AND startsAt > now`) inside `prisma.$transaction`, locking the `Event` row under PostgreSQL `READ COMMITTED` to prevent overselling.
+  - Cancellation acquires `FOR UPDATE OF e` on the `Event` row first (`Event → Booking` lock order to prevent deadlocks), transitions `CONFIRMED → CANCELLED` conditionally, and atomically restores `availableSeats`.
+
+---
+
+### 5. Project Structure
 
 ```text
 event-ticket-booking/
-├── backend/       # Express.js + TypeScript REST API & Prisma schema
-├── frontend/      # React + Vite + TypeScript SPA
-├── docs/          # Architecture, PRD, database, API, security, and testing docs
-├── prompts/       # Preserved original AI conversation exports
+├── backend/
+│   ├── prisma/
+│   │   ├── migrations/20261211080447_init/migration.sql
+│   │   ├── e2eReset.ts
+│   │   ├── schema.prisma
+│   │   ├── seed.ts
+│   │   ├── seedAdmin.ts
+│   │   ├── seedDevEvents.ts
+│   │   └── seedRbac.ts
+│   ├── src/
+│   │   ├── config/          # env.ts, jwt.ts
+│   │   ├── middleware/      # authenticate.ts, csrf.ts, error-handler.ts, rate-limit.ts, validate.ts
+│   │   ├── modules/
+│   │   │   ├── auth/        # register, login, logout, me
+│   │   │   ├── bookings/    # book, my-bookings, cancel
+│   │   │   ├── events/      # CRUD, upcoming, search, add-seats
+│   │   │   └── rbac/        # permission.service.ts, rbac.middleware.ts, ownership.helper.ts
+│   │   ├── shared/          # prisma.ts, AppError.ts, auth.types.ts
+│   │   ├── app.ts
+│   │   └── server.ts
+│   └── tests/integration/   # health, database, rbac-seed, auth, rbac, events, bookings, cancellation-seats
+├── frontend/
+│   ├── e2e/                 # Playwright full-stack E2E tests & global setup
+│   ├── src/
+│   │   ├── components/      # ui/ and common/ reusable components
+│   │   ├── context/         # AuthContext, ToastContext + separated hooks
+│   │   ├── features/        # auth/, events/, bookings/, admin/
+│   │   ├── layouts/         # PublicLayout.tsx, AdminLayout.tsx
+│   │   ├── lib/             # money.ts, utils.ts
+│   │   ├── routes/          # AppRoutes.tsx (lazy-loaded), ProtectedRoute.tsx, PermissionGuard.tsx
+│   │   ├── services/        # api-client.ts
+│   │   └── styles/          # index.css (design tokens & reduced-motion)
+│   └── tests/               # Vitest unit & component test suites
+├── docs/                    # PRD, architecture, database-design, api-contract, security-design, testing-strategy, TEST_REPORT.md, screenshots/
+├── prompts/                 # Preserved original AI conversation exports
 └── README.md
 ```
 
-## Database & Environment Setup (PostgreSQL + Prisma)
+---
 
-### 1. Create Separate Development and Test Databases
+### 6. Prerequisites
+
+- **Node.js:** v22.x (verified on `v22.14.0`)
+- **npm:** v10.x (verified on `10.9.2`)
+- **PostgreSQL:** v18 (or v15+) running locally
+
+---
+
+### 7. Environment Setup
+
+Create two separate PostgreSQL databases:
 
 ```sql
 CREATE DATABASE event_booking_dev;
 CREATE DATABASE event_booking_test;
 ```
 
-### 2. Configure Environment Variables
+- **Backend:** Copy `backend/.env.example` to `backend/.env` (development) and `backend/.env.test` (automated tests). Required variables:
+  - `NODE_ENV`, `PORT`, `FRONTEND_URL`
+  - `DATABASE_URL` / `TEST_DATABASE_URL` (URL-encode special password characters, e.g. `@` as `%40`)
+  - `JWT_SECRET` (at least 16 characters), `JWT_EXPIRES_IN`
+  - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (controlled admin bootstrap)
+- **Frontend:** Copy `frontend/.env.example` to `frontend/.env` (`VITE_API_BASE_URL=http://localhost:5000/api`).
 
-Copy `backend/.env.example` to `backend/.env` (development) and `backend/.env.test` (automated tests). Never commit `.env` or `.env.test`.
+Never commit `.env` or `.env.test` files.
 
-- `DATABASE_URL`: Connection string for `event_booking_dev`
-- `TEST_DATABASE_URL`: Connection string for `event_booking_test` (URL-encode special characters in passwords, e.g. `@` as `%40`)
-- `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`: Controlled bootstrap credentials for the initial `ADMIN` user
+---
 
-### 3. Generate Prisma Client & Apply Migrations
+### 8. Installation
 
 ```bash
+# 1. Backend setup
 cd backend
 npm install
 npx prisma generate
 npx prisma migrate deploy
-```
+npx prisma db seed
 
-To apply migrations to the test database before running tests:
-
-```bash
-# PowerShell
+# Apply migrations to test database (PowerShell example)
 $env:DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/event_booking_test"
 npx prisma migrate deploy
+
+# Start backend dev server (http://localhost:5000)
+npm run dev
+
+# 2. Frontend setup (in a new terminal)
+cd frontend
+npm install
+npx playwright install chromium   # Required for E2E tests
+npm run dev                       # http://localhost:5173
 ```
 
-### 4. Seed RBAC Roles, Permissions & Admin Bootstrap
+---
+
+### 9. API Documentation
+
+| Method | Endpoint | Auth / CSRF | Permission |
+|---|---|---|---|
+| `GET` | `/api/health` | Public | — |
+| `POST` | `/api/auth/register` | Public | — |
+| `POST` | `/api/auth/login` | Public | — |
+| `POST` | `/api/auth/logout` | Auth + CSRF | — |
+| `GET` | `/api/auth/me` | Auth | — |
+| `GET` | `/api/events` | Public | — |
+| `GET` | `/api/events/search` | Public | — |
+| `GET` | `/api/events/:id` | Public | — |
+| `POST` | `/api/events` | Auth + CSRF | `events:create` |
+| `PUT` | `/api/events/:id` | Auth + CSRF | `events:update` |
+| `DELETE` | `/api/events/:id` | Auth + CSRF | `events:delete` |
+| `POST` | `/api/events/:id/add-seats` | Auth + CSRF | `events:add_seats` |
+| `POST` | `/api/events/:id/book` | Auth + CSRF | `bookings:create` |
+| `GET` | `/api/bookings/me` | Auth | `bookings:read_own` |
+| `POST` | `/api/bookings/:id/cancel` | Auth + CSRF | `bookings:cancel_own` |
+
+---
+
+### 10. Database Design
+
+Six core models in `backend/prisma/schema.prisma` (UUID PKs, UTC `TIMESTAMPTZ(3)`, `DECIMAL(10,2)` for prices):
+- `User` → belongs to `Role` (`onDelete: Restrict`)
+- `Role` ↔ `Permission` via `RolePermission` (composite PK `(roleId, permissionId)`)
+- `Event` (`eventCode` unique, `availableSeats >= 0`, `ticketPrice >= 0` SQL `CHECK` constraints)
+- `Booking` → belongs to `User` and `Event` (`onDelete: Restrict`, `tickets >= 1`, `totalPrice >= 0` SQL `CHECK` constraints, `CONFIRMED` / `CANCELLED` status)
+
+---
+
+### 11. Testing
 
 ```bash
-cd backend
-npx prisma db seed
-```
-
-- Seeds `ADMIN` and `CUSTOMER` roles, all 9 permission keys, and `role_permissions` idempotently.
-- Bootstraps the initial `ADMIN` account using `ADMIN_EMAIL` / `ADMIN_PASSWORD` (hashed with bcrypt) without overwriting an existing admin's password on subsequent runs.
-- Development-only sample events are isolated in `backend/prisma/seedDevEvents.ts` and only run when `SEED_DEV_DATA=true` and `NODE_ENV !== 'production'`.
-
-### 5. Run Backend & Database Tests
-
-```bash
+# Backend integration & concurrency tests (against event_booking_test)
 cd backend
 npm test
 npm run typecheck
 npm run lint
 npm run build
-```
 
-Jest loads `backend/.env.test` via `tests/setupEnv.ts` and refuses to run if `DATABASE_URL` points to `event_booking_dev`.
-
-### Schema & Design Notes
-
-- **Models:** `User`, `Role`, `Permission`, `RolePermission`, `Event`, `Booking` (UUID primary keys, UTC `TIMESTAMPTZ(3)`, `DECIMAL(10,2)` for monetary columns).
-- **Database CHECK Constraints:** Enforced in SQL migration (`events_available_seats_nonnegative`, `events_ticket_price_nonnegative`, `bookings_tickets_positive`, `bookings_total_price_nonnegative`).
-- **Historical Data Protection:** `onDelete: Restrict` on `Booking -> User`, `Booking -> Event`, and `User -> Role` preserves booking history.
-- **Deviation from Document 03:** Added `updatedAt` to `Permission` in `schema.prisma` to align with Phase 1 model specifications.
-
-## Authentication & Authorization (Phase 2)
-
-### Endpoints
-- `POST /api/auth/register` — Public customer registration (`CUSTOMER` role assigned by backend; ignores/strips `role` and `roleId`).
-- `POST /api/auth/login` — Authenticates email/password via bcrypt, issues JWT in `HttpOnly` cookie (`access_token`) + readable `csrf_token` cookie, returns user profile & live DB permissions.
-- `POST /api/auth/logout` — Requires authentication + `X-CSRF-Token` header; clears `access_token` and `csrf_token` cookies (stateless JWTs expire naturally per `JWT_EXPIRES_IN`).
-- `GET /api/auth/me` — Requires authentication; returns current user profile, role, and effective permissions loaded from PostgreSQL.
-
-*(Note: `POST /api/auth/logout` is included alongside `/api/auth/register`, `/api/auth/login`, and `/api/auth/me` for complete session lifecycle management.)*
-
-### Security & RBAC Architecture
-- **Environment Variables:** `JWT_SECRET` (minimum 16 characters, required at startup), `JWT_EXPIRES_IN` (default `1d`).
-- **Password Policy:** 8–72 characters with at least 1 uppercase letter, 1 lowercase letter, and 1 number; hashed with bcrypt (12 salt rounds).
-- **Middleware Flow:** `authenticate` verifies the `access_token` cookie JWT (`sub`, `jti`), loads `User -> Role -> RolePermission -> Permission` from PostgreSQL, and fails closed with `401 UNAUTHORIZED` if missing, invalid, expired, or user deleted.
-- **Dynamic RBAC:** `requirePermission(key)` checks the DB-loaded `req.user.permissions` and returns `403 FORBIDDEN` with `error.requiredPermission` metadata when missing.
-- **Rate Limiting & CSRF:** `authRateLimiter` protects `/register` and `/login`; `verifyCsrf` enforces double-submit `X-CSRF-Token` validation on cookie-authenticated state-changing requests.
-
-## Event Management APIs (Phase 3)
-
-### Endpoints & Access Policy
-- `GET /api/events` — **Public** upcoming event listing (`startsAt > now` in UTC, sorted `startsAt ASC`, paginated via `page`, `limit`, `sortBy`, `sortOrder`).
-- `GET /api/events/search` — **Public** database-level search & filtering (`name`, `venue`, `category`, `startDate`, `endDate`, `minPrice`, `maxPrice`, `page`, `limit`). Name and venue searches are case-insensitive.
-- `GET /api/events/:id` — **Public** supporting endpoint for retrieving single event details by UUID.
-- `POST /api/events` — Protected (`authenticate`, `verifyCsrf`, `requirePermission('events:create')`). Returns `201 Created`.
-- `PUT /api/events/:id` — Protected (`authenticate`, `verifyCsrf`, `requirePermission('events:update')`). Full-update `PUT` semantics; rejects direct `availableSeats` changes when bookings already exist (`409 CONFLICT`).
-- `DELETE /api/events/:id` — Protected (`authenticate`, `verifyCsrf`, `requirePermission('events:delete')`). Blocks deletion when booking history exists (`409 EVENT_HAS_BOOKINGS`).
-
-*(Discrepancy Note: The original assessment groups event routes under "Events (Protected)", whereas the approved API Contract specifies public access for `GET /api/events` and `GET /api/events/search` while keeping `events:read` and `events:search` in RBAC.)*
-
-### Error Codes & Tests
-- `EVENT_CODE_ALREADY_EXISTS` (`409`), `EVENT_NOT_FOUND` (`404`), `EVENT_HAS_BOOKINGS` (`409`), `VALIDATION_ERROR` (`422`).
-- Run event tests: `cd backend && npm test -- tests/integration/events.test.ts`
-
-## Booking Engine (Phase 4)
-
-### Endpoint
-- `POST /api/events/:id/book` — Protected (`authenticate`, `verifyCsrf`, `requirePermission('bookings:create')`).
-  - Body: `{ "tickets": 2 }` (strictly validated positive integer `1..10000`; extra fields like `userId`, `totalPrice`, or `status` are rejected with `422 VALIDATION_ERROR`).
-  - Returns `201 Created` with `{ booking: { id, eventId, tickets, totalPrice, status, bookedAt }, event: { id, name, availableSeats } }`.
-
-### Transaction & Concurrency Strategy (Why Overselling Is Prevented)
-1. All booking steps execute inside `prisma.$transaction` under PostgreSQL `READ COMMITTED`.
-2. `decrementEventSeatsIfAvailable` runs a conditional `UPDATE` (`WHERE id = $1 AND availableSeats >= $tickets AND startsAt > $now`). PostgreSQL acquires a row-level exclusive lock on the event row: a concurrent request waits for the first transaction to commit, then re-evaluates the `WHERE` predicate against the updated `availableSeats`. If insufficient seats remain, `0` rows are updated and the second request fails with `409 INSUFFICIENT_SEATS`.
-3. `totalPrice` is computed inside the transaction using `Prisma.Decimal` (`event.ticketPrice.mul(tickets)`) and stored as a historical snapshot on `Booking`.
-4. If `Booking` creation fails, PostgreSQL rolls back the entire transaction, restoring `availableSeats`.
-
-### Error Codes & Tests
-- `EVENT_NOT_FOUND` (`404`), `EVENT_ALREADY_STARTED` (`409`), `INSUFFICIENT_SEATS` (`409`), `VALIDATION_ERROR` (`422`).
-- Run booking & concurrency tests: `cd backend && npm test -- tests/integration/bookings.test.ts`
-
-## Cancellation & Seat Management (Phase 5)
-
-### Endpoints
-- `GET /api/bookings/me` — Protected (`authenticate`, `requirePermission('bookings:read_own')`). Returns only the authenticated user's bookings (newest first, paginated, optional `status` filter) with event details. Never accepts a `userId` query parameter to read another user's bookings.
-- `POST /api/bookings/:id/cancel` — Protected (`authenticate`, `verifyCsrf`, `requirePermission('bookings:cancel_own')`). Cancels a `CONFIRMED` booking owned by the authenticated user before `startsAt` and atomically restores `availableSeats`.
-- `POST /api/events/:id/add-seats` — Protected (`authenticate`, `verifyCsrf`, `requirePermission('events:add_seats')`, `ADMIN` only). Atomically increments `availableSeats` via `{ increment: seats }`.
-
-### Why Cancelled Bookings Are Retained (Not Deleted)
-- Marking `status = CANCELLED` and setting `cancelledAt` preserves financial history (`totalPrice`, `tickets`, `bookedAt`) for auditing and customer booking history, and prevents duplicate seat restoration.
-
-### Cancellation Transaction & Concurrency Strategy
-1. `lockEventForBookingTx` acquires a row-level `FOR UPDATE` lock on the associated `Event` row first (`Event → Booking` lock order, matching Phase 4's booking lock order to prevent deadlocks).
-2. Inside the same `prisma.$transaction`, ownership (`BOOKING_NOT_OWNED`), status (`BOOKING_ALREADY_CANCELLED`), and start time (`EVENT_ALREADY_STARTED`) are verified.
-3. A conditional update (`WHERE id = $1 AND status = 'CONFIRMED'`) ensures only one concurrent cancellation can transition the booking to `CANCELLED`, followed by atomic seat restoration (`availableSeats + tickets`). If seat restoration fails, PostgreSQL rolls back the booking status to `CONFIRMED`.
-
-### Tests
-- Run Phase 5 tests: `cd backend && npm test -- tests/integration/cancellation-seats.test.ts`
-
-## Frontend Customer Application (Phase 6)
-
-### Architecture & Design System
-- **Stack:** React 19, Vite 6, TypeScript (strict), Tailwind CSS v4, React Router v7, Axios, React Hook Form, Zod, Lucide React, Vitest + React Testing Library.
-- **Design Tokens:** Midnight Navy (`#17172B`), Electric Violet (`#6C5CE7`), Warm White (`#F8F8FC`), Coral Accent (`#FF8A5B`); typography uses **Plus Jakarta Sans** (headings) and **Inter** (body/UI), with `prefers-reduced-motion` respected in `frontend/src/styles/index.css`.
-- **Feature Structure:** `src/components/ui/`, `src/components/common/`, `src/context/` (`AuthContext`, `ToastContext`), `src/services/api-client.ts`, `src/features/{auth,events,bookings}/`, `src/layouts/`, `src/routes/`.
-
-### API Connection & Auth Flow
-- Copy `frontend/.env.example` to `frontend/.env` (`VITE_API_BASE_URL=http://localhost:5000/api`).
-- `apiClient` sets `withCredentials: true` for `HttpOnly` cookie sessions and automatically attaches `X-CSRF-Token` from the `csrf_token` cookie on `POST`/`PUT`/`PATCH`/`DELETE` requests.
-- `AuthProvider` restores sessions via `GET /api/auth/me` (treating `401` as logged out while surfacing network errors separately).
-
-### Customer Routes
-- `/` (Event Discovery), `/events` (Debounced Search & Filters with URL sync), `/events/:id` (Event Details & Ticket Booking), `/login`, `/register`, `/my-bookings` (Protected + `bookings:read_own`), `/403` (Reusable Forbidden page), `*` (404 Not Found).
-
-### Admin Routes (Phase 7, Lazy-Loaded)
-- `/admin` (`AdminDashboardPage`), `/admin/events` (`AdminEventsPage`), `/admin/events/create` (`CreateEventPage`, requires `events:create`), `/admin/events/:id/edit` (`EditEventPage`, requires `events:update`).
-- Guarded by `ProtectedRoute` + `PermissionGuard` (requires `events:read` and at least one admin management permission: `events:create`, `events:update`, `events:delete`, or `events:add_seats`). Customers without those permissions are redirected to `/403`.
-
-### Frontend Commands
-```bash
+# Frontend unit/component tests, build & Playwright E2E
 cd frontend
-npm install
-npm run dev       # http://localhost:5173
-npm test          # Vitest + React Testing Library
-npm run test:e2e  # Playwright full-stack E2E against live backend + event_booking_test
+npm test
 npm run typecheck
 npm run lint
 npm run build
+npm run test:e2e
 ```
 
-## Getting Started
+See [docs/TEST_REPORT.md](docs/TEST_REPORT.md) for detailed test results.
 
-### Backend
+---
 
-```bash
-cd backend
-npm run dev
-```
+### 12. Screenshots
 
-### Frontend
+- **Customer Homepage:** [docs/screenshots/customer-home.png](docs/screenshots/customer-home.png)
+- **Event Details & Booking Confirmation:** [docs/screenshots/event-details-booked.png](docs/screenshots/event-details-booked.png)
+- **My Bookings:** [docs/screenshots/my-bookings.png](docs/screenshots/my-bookings.png)
+- **Admin Dashboard:** [docs/screenshots/admin-dashboard.png](docs/screenshots/admin-dashboard.png)
+- **Admin Event Management:** [docs/screenshots/admin-events.png](docs/screenshots/admin-events.png)
 
-```bash
-cd frontend
-cp .env.example .env
-npm install
-npm run dev
-```
+---
 
-## My AI Usage
+### 13. My AI Usage
 
-- **AI Tools Used:** Antigravity (AI coding assistant) for phase-by-phase architecture alignment, Red-Green-Refactor TDD implementation, PostgreSQL/Prisma schema & transaction design, React + TypeScript UI implementation, and Playwright E2E automation.
-- **How Generated Code & Tests Were Reviewed:** Every Prisma migration SQL, transaction boundary (`Event → Booking` lock ordering), RBAC middleware, Zod schema, and test suite was inspected and executed against real PostgreSQL (`event_booking_test`), Vitest, ESLint, TypeScript (`tsc`), Vite production build, and Chromium Playwright E2E runs.
-- **Manual / Verified Adjustments:** Configured local PostgreSQL credentials in untracked `.env` / `.env.test` files, resolved Vite `ImportMeta.env` typing, split React Context hooks for Fast Refresh, and added route-level lazy loading to reduce the main bundle from `509.03 kB` to `375.70 kB`.
-- **Reflection:** Enforcing strict TDD (verifying RED failures before GREEN implementations) and real-database concurrency tests caught real edge cases (lock ordering, strict-mode UI locators, and lazy-route timing) early without compromising code quality.
-- **Conversation Exports:** Original AI conversation exports are preserved in `prompts/`.
+- **AI Tool Used:** Antigravity (AI coding assistant) across Phases 0–9.
+- **How It Assisted:** Requirements & conflict analysis, Prisma schema and SQL `CHECK` constraint design, Red-Green-Refactor TDD implementation of Auth, Dynamic RBAC, Event CRUD/search, transactional Booking/Cancellation/Add-Seats, React + TypeScript UI, Vite code-splitting optimization, and Playwright E2E automation.
+- **Review & Verification:** Every generated module, SQL migration, and test was inspected and verified via live PostgreSQL queries (`psql`), Jest integration/concurrency suites, Vitest + RTL component suites, ESLint, TypeScript `tsc`, Vite production build, and Playwright Chromium E2E runs against `event_booking_test`.
+- **Manual Decisions & Adjustments:** Provided local PostgreSQL configuration in untracked `.env`/`.env.test`, approved architectural decisions (public event discovery, `Event → Booking` lock order, `HttpOnly` + CSRF cookies, Playwright setup), and resolved real edge cases surfaced during E2E and lint checks (Fast Refresh hook separation, lazy-route chunking, Axios timeout handling).
+- **Reflection:** Following strict Red-Green-Refactor TDD and real-database concurrency testing kept AI-assisted velocity high while catching race-condition, lint, and async UI timing issues early.
+- **Conversation Exports:** Original AI conversation histories are to be preserved in `prompts/`.
+
+---
+
+### 14. Known Limitations
+
+- `POST /api/auth/logout` clears client cookies without a server-side token revocation list (stateless JWTs expire naturally per `JWT_EXPIRES_IN`).
+- `GET /api/events` returns upcoming events (`startsAt > now`), so `/admin` Dashboard metrics reflect upcoming events rather than historical/cancelled analytics.
+- Original AI conversation exports in `prompts/` must be exported manually from the IDE/AI tool before final submission.
+
+---
+
+### 15. Future Improvements
+
+- Server-side refresh-token / JWT revocation store for immediate session invalidation.
+- Dedicated Admin analytics & system-wide booking report endpoints (with explicit RBAC permissions).
+- Payment gateway integration and email ticket confirmations.
