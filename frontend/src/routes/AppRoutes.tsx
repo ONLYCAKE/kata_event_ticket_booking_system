@@ -1,17 +1,38 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { ForbiddenPage } from '../components/common/ForbiddenPage';
 import { LoadingState } from '../components/common/LoadingState';
-import { NotFoundPage } from '../components/common/NotFoundPage';
-import { LoginPage } from '../features/auth/pages/LoginPage';
-import { RegisterPage } from '../features/auth/pages/RegisterPage';
-import { MyBookingsPage } from '../features/bookings/pages/MyBookingsPage';
-import { EventDetailsPage } from '../features/events/pages/EventDetailsPage';
-import { EventsSearchPage } from '../features/events/pages/EventsSearchPage';
-import { HomePage } from '../features/events/pages/HomePage';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { PermissionGuard } from './PermissionGuard';
 import { ProtectedRoute } from './ProtectedRoute';
+
+const HomePage = lazy(() =>
+  import('../features/events/pages/HomePage').then((m) => ({ default: m.HomePage }))
+);
+const EventsSearchPage = lazy(() =>
+  import('../features/events/pages/EventsSearchPage').then((m) => ({
+    default: m.EventsSearchPage,
+  }))
+);
+const EventDetailsPage = lazy(() =>
+  import('../features/events/pages/EventDetailsPage').then((m) => ({
+    default: m.EventDetailsPage,
+  }))
+);
+const LoginPage = lazy(() =>
+  import('../features/auth/pages/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const RegisterPage = lazy(() =>
+  import('../features/auth/pages/RegisterPage').then((m) => ({ default: m.RegisterPage }))
+);
+const MyBookingsPage = lazy(() =>
+  import('../features/bookings/pages/MyBookingsPage').then((m) => ({ default: m.MyBookingsPage }))
+);
+const ForbiddenPage = lazy(() =>
+  import('../components/common/ForbiddenPage').then((m) => ({ default: m.ForbiddenPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('../components/common/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
 
 const AdminLayout = lazy(() =>
   import('../layouts/AdminLayout').then((m) => ({ default: m.AdminLayout }))
