@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EventCategory {
+  CONCERT
+  CONFERENCE
+  SPORTS
+  THEATRE
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String
+  email        String    @unique
+  passwordHash String
+  roleId       String    @db.Uuid
+
+  role         Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  bookings     Booking[]
+
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([roleId])
+  @@map("users")
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String           @unique
+  description String?
+
+  users       User[]
+  permissions RolePermission[]
+
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique
+  description String
+
+  roles       RolePermission[]
+
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model Event {
+  id             String        @id @default(uuid()) @db.Uuid
+  eventCode      String        @unique
+  name           String
+  venue          String
+  category       EventCategory
+  startsAt       DateTime      @db.Timestamptz(3)
+  ticketPrice    Decimal       @db.Decimal(10, 2)
+  availableSeats Int
+
+  bookings       Booking[]
+
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([startsAt])
+  @@index([category, startsAt])
+  @@index([ticketPrice])
+  @@map("events")
+}
+
+model Booking {
+  id          String        @id @default(uuid()) @db.Uuid
+  userId      String        @db.Uuid
+  eventId     String        @db.Uuid
+
+  tickets     Int
+  totalPrice  Decimal       @db.Decimal(10, 2)
+  status      BookingStatus @default(CONFIRMED)
+
+  bookedAt    DateTime      @default(now()) @db.Timestamptz(3)
+  cancelledAt DateTime?     @db.Timestamptz(3)
+
+  user        User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event       Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([userId, bookedAt])
+  @@index([eventId, status])
+  @@map("bookings")
+}
+
