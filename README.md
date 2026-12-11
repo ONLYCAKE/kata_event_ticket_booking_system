@@ -165,6 +165,10 @@ Jest loads `backend/.env.test` via `tests/setupEnv.ts` and refuses to run if `DA
 ### Customer Routes
 - `/` (Event Discovery), `/events` (Debounced Search & Filters with URL sync), `/events/:id` (Event Details & Ticket Booking), `/login`, `/register`, `/my-bookings` (Protected + `bookings:read_own`), `/403` (Reusable Forbidden page), `*` (404 Not Found).
 
+### Admin Routes (Phase 7, Lazy-Loaded)
+- `/admin` (`AdminDashboardPage`), `/admin/events` (`AdminEventsPage`), `/admin/events/create` (`CreateEventPage`, requires `events:create`), `/admin/events/:id/edit` (`EditEventPage`, requires `events:update`).
+- Guarded by `ProtectedRoute` + `PermissionGuard` (requires `events:read` and at least one admin management permission: `events:create`, `events:update`, `events:delete`, or `events:add_seats`). Customers without those permissions are redirected to `/403`.
+
 ### Frontend Commands
 ```bash
 cd frontend
