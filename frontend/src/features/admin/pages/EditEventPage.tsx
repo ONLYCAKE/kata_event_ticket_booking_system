@@ -53,12 +53,25 @@ export function EditEventPage() {
     if (!id) return;
     setSubmitError(null);
     try {
+      const hasCheckIn = Boolean(
+        values.checkInOpensDate &&
+          values.checkInOpensTime &&
+          values.checkInClosesDate &&
+          values.checkInClosesTime
+      );
+
       const updated = await updateAdminEvent(id, {
         eventCode: values.eventCode,
         name: values.name,
         venue: values.venue,
         category: values.category,
         startsAt: combineDateAndTimeToIso(values.eventDate, values.eventTime),
+        checkInOpensAt: hasCheckIn
+          ? combineDateAndTimeToIso(values.checkInOpensDate!, values.checkInOpensTime!)
+          : null,
+        checkInClosesAt: hasCheckIn
+          ? combineDateAndTimeToIso(values.checkInClosesDate!, values.checkInClosesTime!)
+          : null,
         ticketPrice: values.ticketPrice,
       });
 
@@ -104,6 +117,12 @@ export function EditEventPage() {
   }
 
   const { eventDate, eventTime } = splitIsoToDateAndTime(event.startsAt);
+  const opens = event.checkInOpensAt
+    ? splitIsoToDateAndTime(event.checkInOpensAt)
+    : { eventDate: '', eventTime: '' };
+  const closes = event.checkInClosesAt
+    ? splitIsoToDateAndTime(event.checkInClosesAt)
+    : { eventDate: '', eventTime: '' };
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -129,6 +148,10 @@ export function EditEventPage() {
           category: event.category,
           eventDate,
           eventTime,
+          checkInOpensDate: opens.eventDate,
+          checkInOpensTime: opens.eventTime,
+          checkInClosesDate: closes.eventDate,
+          checkInClosesTime: closes.eventTime,
           ticketPrice: event.ticketPrice,
           availableSeats: event.availableSeats,
         }}

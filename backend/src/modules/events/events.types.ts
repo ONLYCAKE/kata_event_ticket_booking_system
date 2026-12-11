@@ -1,5 +1,7 @@
 import { EventCategory } from '@prisma/client';
 
+export type CheckInWindowStatus = 'NOT_CONFIGURED' | 'NOT_YET_OPEN' | 'OPEN' | 'CLOSED';
+
 export interface EventDto {
   id: string;
   eventCode: string;
@@ -7,6 +9,9 @@ export interface EventDto {
   venue: string;
   category: EventCategory;
   startsAt: string;
+  checkInOpensAt: string | null;
+  checkInClosesAt: string | null;
+  checkInStatus: CheckInWindowStatus;
   ticketPrice: string;
   availableSeats: number;
 }
@@ -29,6 +34,8 @@ export interface CreateEventInput {
   venue: string;
   category: EventCategory;
   startsAt: Date;
+  checkInOpensAt?: Date | null;
+  checkInClosesAt?: Date | null;
   ticketPrice: string;
   availableSeats: number;
 }
@@ -39,6 +46,8 @@ export interface UpdateEventInput {
   venue: string;
   category: EventCategory;
   startsAt: Date;
+  checkInOpensAt?: Date | null;
+  checkInClosesAt?: Date | null;
   ticketPrice: string;
   availableSeats?: number;
 }

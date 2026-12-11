@@ -1,26 +1,17 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { ArrowRight, CalendarCheck, Search, ShieldCheck, Sparkles, Ticket } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { CalendarCheck, ShieldCheck, Sparkles, Ticket } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
 import { LoadingState } from '../../../components/common/LoadingState';
 import { Pagination } from '../../../components/common/Pagination';
 import { Button } from '../../../components/ui/Button';
 import { extractApiError } from '../../../services/api-client';
-import { EventCategory, EventItem, PaginationMeta } from '../../../types/api.types';
+import { EventItem, PaginationMeta } from '../../../types/api.types';
 import { fetchUpcomingEvents } from '../api/events-api';
 import { EventCard } from '../components/EventCard';
 
-const CATEGORY_SHORTCUTS: { label: string; value: EventCategory }[] = [
-  { label: 'Concerts', value: 'CONCERT' },
-  { label: 'Conferences', value: 'CONFERENCE' },
-  { label: 'Sports', value: 'SPORTS' },
-  { label: 'Theatre', value: 'THEATRE' },
-];
-
 export function HomePage() {
-  const navigate = useNavigate();
-  const [heroSearch, setHeroSearch] = useState('');
   const [events, setEvents] = useState<EventItem[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>({ page: 1, limit: 9, total: 0, totalPages: 0 });
   const [page, setPage] = useState(1);
@@ -48,12 +39,6 @@ export function HomePage() {
     return () => controller.abort();
   }, [loadEvents, page]);
 
-  const handleHeroSearch = (e: FormEvent) => {
-    e.preventDefault();
-    const query = heroSearch.trim();
-    navigate(query ? `/events?name=${encodeURIComponent(query)}` : '/events');
-  };
-
   return (
     <div className="space-y-12">
       <section className="relative overflow-hidden rounded-2xl border border-primary-dark/15 bg-primary-dark px-6 py-12 text-white shadow-sm sm:px-10 sm:py-16">
@@ -76,50 +61,6 @@ export function HomePage() {
               book with instant confirmation.
             </p>
 
-            <form
-              onSubmit={handleHeroSearch}
-              className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center"
-            >
-              <div className="relative flex-1">
-                <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={heroSearch}
-                  onChange={(e) => setHeroSearch(e.target.value)}
-                  aria-label="Search upcoming events"
-                  placeholder="Search by event name..."
-                  className="h-12 w-full rounded-lg border border-border bg-surface pl-10 pr-4 text-sm text-text-primary placeholder:text-text-secondary/70 focus:border-primary focus:outline-none"
-                />
-              </div>
-              <Button type="submit" variant="primary" size="lg" className="h-12 px-6">
-                Search Events
-              </Button>
-            </form>
-
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-xs font-medium uppercase tracking-wider text-primary-light/85">
-                Categories:
-              </span>
-              {CATEGORY_SHORTCUTS.map((cat) => (
-                <Link
-                  key={cat.value}
-                  to={`/events?category=${cat.value}`}
-                  className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-white transition-colors hover:border-accent/60 hover:bg-white/15"
-                >
-                  {cat.label}
-                </Link>
-              ))}
-              <Link
-                to="/events"
-                className="ml-auto inline-flex items-center gap-1.5 text-sm font-medium text-[#f2cfa0] transition-colors hover:text-white"
-              >
-                All filters
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
           </div>
 
           <div className="hidden lg:col-span-4 lg:block">
@@ -137,7 +78,7 @@ export function HomePage() {
                     className="mt-0.5 h-4 w-4 shrink-0 text-accent"
                     aria-hidden="true"
                   />
-                  <span>Real-time availability directly from PostgreSQL.</span>
+                  <span>Real-time seat availability with instant updates.</span>
                 </li>
                 <li className="flex items-start gap-3">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
@@ -156,7 +97,7 @@ export function HomePage() {
               Upcoming Events
             </h2>
             <p className="mt-1 text-sm text-text-secondary">
-              Live availability updated directly from PostgreSQL.
+              Browse live seat availability and reserve your tickets.
             </p>
           </div>
           <Link to="/events">

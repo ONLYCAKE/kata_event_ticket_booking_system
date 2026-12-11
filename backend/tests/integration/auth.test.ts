@@ -26,6 +26,7 @@ describe('Authentication Integration Tests (AUTH-001..AUTH-027)', () => {
   });
 
   beforeEach(async () => {
+    await prisma.ticket.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
@@ -37,6 +38,7 @@ describe('Authentication Integration Tests (AUTH-001..AUTH-027)', () => {
   });
 
   afterAll(async () => {
+    await prisma.ticket.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
@@ -387,6 +389,72 @@ describe('Authentication Integration Tests (AUTH-001..AUTH-027)', () => {
 
       const meAfterLogout = await agent.get('/api/auth/me');
       expect(meAfterLogout.status).toBe(401);
+    });
+  });
+
+  describe('Profile Update PATCH /api/auth/me (AUTH-028..AUTH-032)', () => {
+    it('AUTH-028: Unauthenticated PATCH /api/auth/me returns 401', async () => {
+      const res = await request(app).patch('/api/auth/me').send({ name: 'New Name' });
+      expect(res.status).toBe(401);
+    });
+
+    it('AUTH-029..AUTH-032: Updates name, email, and password with CSRF, uniqueness, and role protection', async () => {
+      await request(app).post('/api/auth/register').send({
+        name: 'Other User',
+        email: 'other-profile@example.com',
+        password: 'SecurePassword123',
+      });
+
+      await request(app).post('/api/auth/register').send({
+        name: 'Profile User',
+        email: 'profile@example.com',
+        password: 'SecurePassword123',
+      });
+
+      const agent = request.agent(app);
+      const loginRes = await agent.post('/api/auth/login').send({
+        email: 'profile@example.com',
+        password: 'SecurePassword123',
+      });
+      const csrfToken = extractCookieValue(loginRes.headers['set-cookie'], CSRF_COOKIE_NAME) ?? '';
+
+      const dupRes = await agent
+        .patch('/api/auth/me')
+        .set('X-CSRF-Token', csrfToken)
+        .send({ name: 'Updated User', email: 'other-profile@example.com' });
+      expect(dupRes.status).toBe(409);
+
+      const wrongPassRes = await agent
+        .patch('/api/auth/me')
+        .set('X-CSRF-Token', csrfToken)
+        .send({
+          name: 'Updated User',
+          currentPassword: 'WrongPassword123',
+          newPassword: 'NewSecurePassword123',
+        });
+      expect(wrongPassRes.status).toBe(401);
+
+      const updateRes = await agent
+        .patch('/api/auth/me')
+        .set('X-CSRF-Token', csrfToken)
+        .send({
+          name: 'Updated Profile Name',
+          email: 'updated-profile@example.com',
+          currentPassword: 'SecurePassword123',
+          newPassword: 'NewSecurePassword123',
+          role: 'ADMIN',
+        });
+
+      expect(updateRes.status).toBe(200);
+      expect(updateRes.body.data.user.name).toBe('Updated Profile Name');
+      expect(updateRes.body.data.user.email).toBe('updated-profile@example.com');
+      expect(updateRes.body.data.user.role).toBe('CUSTOMER');
+
+      const reloginRes = await request(app).post('/api/auth/login').send({
+        email: 'updated-profile@example.com',
+        password: 'NewSecurePassword123',
+      });
+      expect(reloginRes.status).toBe(200);
     });
   });
 });

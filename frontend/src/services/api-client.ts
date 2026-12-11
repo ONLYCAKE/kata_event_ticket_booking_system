@@ -68,11 +68,23 @@ export function extractApiError(error: unknown): ParsedApiError {
     }
 
     const { status, data } = axiosErr.response;
+    const details = data?.error?.details;
+    let message = data?.message ?? 'An unexpected error occurred.';
+    if (Array.isArray(details) && details.length > 0) {
+      const detailText = details
+        .map((d) => (d.field ? `${d.field}: ${d.message}` : d.message))
+        .filter(Boolean)
+        .join('; ');
+      if (detailText) {
+        message = detailText;
+      }
+    }
+
     return {
       status,
       code: data?.error?.code ?? 'REQUEST_FAILED',
-      message: data?.message ?? 'An unexpected error occurred.',
-      details: data?.error?.details,
+      message,
+      details,
       requiredPermission: data?.error?.requiredPermission,
       isNetworkError: false,
     };

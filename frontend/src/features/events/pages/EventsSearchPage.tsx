@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Filter, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Filter, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
@@ -8,6 +8,7 @@ import { Pagination } from '../../../components/common/Pagination';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { DateTimePicker } from '../../../components/ui/DateTimePicker';
 import { Input } from '../../../components/ui/Input';
 import { Select } from '../../../components/ui/Select';
 import { extractApiError } from '../../../services/api-client';
@@ -20,6 +21,7 @@ const CATEGORIES: EventCategory[] = ['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE
 export function EventsSearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [nameInput, setNameInput] = useState(searchParams.get('name') ?? '');
   const [venueInput, setVenueInput] = useState(searchParams.get('venue') ?? '');
   const [category, setCategory] = useState<EventCategory | ''>(
@@ -145,11 +147,21 @@ export function EventsSearchPage() {
       </div>
 
       <Card className="p-5 sm:p-6">
-        <div className="mb-4 flex items-center justify-between">
-          <span className="inline-flex items-center gap-2 text-sm font-semibold text-primary-dark">
+        <div className={`flex items-center justify-between ${filtersOpen ? 'mb-4' : ''}`}>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((prev) => !prev)}
+            aria-expanded={filtersOpen}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-primary-dark transition-colors hover:text-primary focus:outline-none"
+          >
             <Filter className="h-4 w-4 text-primary" aria-hidden="true" />
             Search &amp; Filters
-          </span>
+            {filtersOpen ? (
+              <ChevronUp className="h-4 w-4 text-text-secondary" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-text-secondary" aria-hidden="true" />
+            )}
+          </button>
           {hasActiveFilters && (
             <Button variant="ghost" size="sm" onClick={handleClearFilters}>
               <X className="h-4 w-4" aria-hidden="true" />
@@ -158,7 +170,8 @@ export function EventsSearchPage() {
           )}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {filtersOpen && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Input
             label="Event name"
             type="search"
@@ -219,25 +232,26 @@ export function EventsSearchPage() {
               }}
             />
           </div>
-          <Input
+          <DateTimePicker
             label="Start date"
-            type="date"
+            mode="date"
             value={startDate}
-            onChange={(e) => {
-              setStartDate(e.target.value);
+            onChange={(next) => {
+              setStartDate(next);
               setPage(1);
             }}
           />
-          <Input
+          <DateTimePicker
             label="End date"
-            type="date"
+            mode="date"
             value={endDate}
-            onChange={(e) => {
-              setEndDate(e.target.value);
+            onChange={(next) => {
+              setEndDate(next);
               setPage(1);
             }}
           />
-        </div>
+          </div>
+        )}
 
         {hasActiveFilters && (
           <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">

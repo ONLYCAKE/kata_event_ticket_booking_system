@@ -1,15 +1,25 @@
 import { ReactNode, useEffect, useId } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { cn } from '../../lib/utils';
 
 export interface DialogProps {
   open: boolean;
   onClose: () => void;
   title: string;
   description?: string;
+  size?: 'md' | 'lg';
   children: ReactNode;
 }
 
-export function Dialog({ open, onClose, title, description, children }: DialogProps) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  size = 'md',
+  children,
+}: DialogProps) {
   const titleId = useId();
   const descId = useId();
 
@@ -28,7 +38,7 @@ export function Dialog({ open, onClose, title, description, children }: DialogPr
     return null;
   }
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-primary-dark/45 p-4 backdrop-blur-[2px] transition-opacity duration-200"
       onClick={onClose}
@@ -38,7 +48,10 @@ export function Dialog({ open, onClose, title, description, children }: DialogPr
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className="w-full max-w-md rounded-xl border border-border bg-surface p-6 text-text-primary shadow-xl transition-transform duration-200"
+        className={cn(
+          'max-h-[90vh] w-full overflow-y-auto rounded-xl border border-border bg-surface p-6 text-text-primary shadow-xl transition-transform duration-200',
+          size === 'lg' ? 'max-w-2xl' : 'max-w-md'
+        )}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -63,6 +76,7 @@ export function Dialog({ open, onClose, title, description, children }: DialogPr
         </div>
         <div className="mt-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

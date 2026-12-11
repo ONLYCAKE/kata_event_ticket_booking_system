@@ -12,6 +12,7 @@ import { formatUtcDateTime } from '../../../lib/utils';
 import { extractApiError } from '../../../services/api-client';
 import { EventItem } from '../../../types/api.types';
 import { fetchUpcomingEvents } from '../../events/api/events-api';
+import { CreateEventDialog } from '../components/CreateEventDialog';
 
 export function AdminDashboardPage() {
   const { hasPermission } = useAuth();
@@ -19,6 +20,7 @@ export function AdminDashboardPage() {
   const [upcomingTotal, setUpcomingTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const loadDashboard = useCallback(async (signal?: AbortSignal) => {
     setIsLoading(true);
@@ -43,6 +45,7 @@ export function AdminDashboardPage() {
 
   const availableUpcomingCount = upcomingEvents.filter((e) => e.availableSeats > 0).length;
   const soldOutUpcomingCount = upcomingEvents.filter((e) => e.availableSeats === 0).length;
+  const totalAvailableSeats = upcomingEvents.reduce((sum, e) => sum + e.availableSeats, 0);
 
   return (
     <div className="space-y-8">
@@ -58,12 +61,10 @@ export function AdminDashboardPage() {
             <Button variant="outline">Manage Events</Button>
           </Link>
           {hasPermission('events:create') && (
-            <Link to="/admin/events/create">
-              <Button variant="primary">
-                <PlusCircle className="h-4 w-4" aria-hidden="true" />
-                Create Event
-              </Button>
-            </Link>
+            <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
+              <PlusCircle className="h-4 w-4" aria-hidden="true" />
+              Create Event
+            </Button>
           )}
         </div>
       </div>
@@ -108,18 +109,15 @@ export function AdminDashboardPage() {
 
             <Card className="p-5">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-text-secondary">Inventory Actions</span>
+                <span className="text-sm font-medium text-text-secondary">Available Seats</span>
                 <Ticket className="h-5 w-5 text-accent" aria-hidden="true" />
               </div>
-              <p className="mt-3 text-sm font-semibold text-primary-dark">
-                Edit, delete, or add seats
+              <p className="mt-3 text-3xl font-extrabold text-primary-dark">
+                {totalAvailableSeats}
               </p>
-              <Link
-                to="/admin/events"
-                className="mt-2 inline-block text-xs font-semibold text-primary hover:underline"
-              >
-                Open Event Management &rarr;
-              </Link>
+              <p className="mt-1 text-xs text-text-secondary">
+                Total open seats across next {upcomingEvents.length} events
+              </p>
             </Card>
           </div>
 
@@ -156,6 +154,13 @@ export function AdminDashboardPage() {
           </Card>
         </>
       )}
+      <CreateEventDialog
+        open={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        onSuccess={() => {
+          void loadDashboard();
+        }}
+      />
     </div>
   );
 }

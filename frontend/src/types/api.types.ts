@@ -38,6 +38,8 @@ export interface ApiErrorResponse {
   };
 }
 
+export type CheckInWindowStatus = 'NOT_CONFIGURED' | 'NOT_YET_OPEN' | 'OPEN' | 'CLOSED';
+
 export interface EventItem {
   id: string;
   eventCode: string;
@@ -45,6 +47,9 @@ export interface EventItem {
   venue: string;
   category: EventCategory;
   startsAt: string;
+  checkInOpensAt?: string | null;
+  checkInClosesAt?: string | null;
+  checkInStatus?: CheckInWindowStatus;
   ticketPrice: string;
   availableSeats: number;
 }
@@ -65,6 +70,81 @@ export interface BookingHistoryItem {
   cancelledAt: string | null;
 }
 
+export type TicketStatus = 'ISSUED' | 'USED' | 'CANCELLED';
+
+export interface IssuedTicketItem {
+  id: string;
+  ticketNumber: string;
+  status: TicketStatus;
+  issuedAt: string;
+  qrToken: string;
+}
+
+export interface CustomerTicketItem {
+  id: string;
+  ticketNumber: string;
+  status: TicketStatus;
+  issuedAt: string;
+  checkedInAt: string | null;
+  bookingId: string;
+  qrToken?: string | null;
+  event: {
+    id: string;
+    eventCode: string;
+    name: string;
+    category: EventCategory;
+    venue: string;
+    startsAt: string;
+    checkInOpensAt: string | null;
+    checkInClosesAt: string | null;
+  };
+}
+
+export type TicketVerificationOutcome =
+  | 'VALID'
+  | 'ALREADY_USED'
+  | 'CANCELLED'
+  | 'INVALID'
+  | 'WRONG_EVENT'
+  | 'NOT_YET_OPEN'
+  | 'CHECK_IN_CLOSED'
+  | 'WINDOW_NOT_CONFIGURED';
+
+export interface VerifyTicketResponseData {
+  outcome: TicketVerificationOutcome;
+  message: string;
+  ticket?: {
+    id: string;
+    ticketNumber: string;
+    status: TicketStatus;
+    checkedInAt: string | null;
+  };
+  event?: {
+    id: string;
+    eventCode: string;
+    name: string;
+    startsAt: string;
+    checkInOpensAt: string | null;
+    checkInClosesAt: string | null;
+  };
+}
+
+export interface CheckInTicketResponseData {
+  outcome: 'SUCCESS';
+  message: string;
+  ticket: {
+    id: string;
+    ticketNumber: string;
+    status: TicketStatus;
+    checkedInAt: string;
+  };
+  event: {
+    id: string;
+    eventCode: string;
+    name: string;
+  };
+}
+
 export interface BookTicketsResponseData {
   booking: {
     id: string;
@@ -79,6 +159,7 @@ export interface BookTicketsResponseData {
     name: string;
     availableSeats: number;
   };
+  issuedTickets?: IssuedTicketItem[];
 }
 
 export interface CancelBookingResponseData {

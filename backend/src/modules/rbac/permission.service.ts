@@ -8,6 +8,7 @@ export async function loadUserWithPermissions(userId: string): Promise<Authentic
       id: true,
       name: true,
       email: true,
+      status: true,
       role: {
         select: {
           name: true,
@@ -25,7 +26,7 @@ export async function loadUserWithPermissions(userId: string): Promise<Authentic
     },
   });
 
-  if (!user) {
+  if (!user || user.status === 'SUSPENDED') {
     return null;
   }
 

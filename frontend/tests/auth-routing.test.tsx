@@ -13,12 +13,14 @@ vi.mock('../src/services/api-client', async (importOriginal) => {
     apiClient: {
       get: vi.fn(),
       post: vi.fn(),
+      patch: vi.fn(),
     },
   };
 });
 
 const mockedGet = vi.mocked(apiClient.get);
 const mockedPost = vi.mocked(apiClient.post);
+const mockedPatch = vi.mocked(apiClient.patch);
 
 function renderAppAt(initialPath: string) {
   return render(
@@ -147,7 +149,10 @@ describe('Authentication & Routing Tests (UI-008..UI-022)', () => {
     renderAppAt('/my-bookings');
 
     expect(await screen.findByRole('heading', { name: /my bookings/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /logout/i }));
+    fireEvent.click(screen.getByRole('button', { name: /open profile menu/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /logout/i }));
+    expect(await screen.findByText(/are you sure you want to log out/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /confirm logout/i }));
 
     await waitFor(() => {
       expect(mockedPost).toHaveBeenCalledWith('/auth/logout');
@@ -165,5 +170,61 @@ describe('Authentication & Routing Tests (UI-008..UI-022)', () => {
 
     renderAppAt('/some-nonexistent-page');
     expect(await screen.findByRole('heading', { name: /page not found/i })).toBeInTheDocument();
+  });
+
+  it('Navigates to Profile page from profile icon and updates user details via PATCH /api/auth/me', async () => {
+    mockedGet.mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          user: {
+            id: 'user-1',
+            name: 'Jane Customer',
+            email: 'jane@example.com',
+            role: 'CUSTOMER',
+            permissions: ['events:read', 'bookings:read_own'],
+          },
+        },
+      },
+    });
+
+    mockedPatch.mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          user: {
+            id: 'user-1',
+            name: 'Jane Updated',
+            email: 'jane.updated@example.com',
+            role: 'CUSTOMER',
+            permissions: ['events:read', 'bookings:read_own'],
+          },
+        },
+      },
+    });
+
+    renderAppAt('/events');
+
+    const profileMenuBtn = await screen.findByRole('button', { name: /open profile menu/i });
+    fireEvent.click(profileMenuBtn);
+    expect(screen.getByText('CUSTOMER')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: /my profile/i }));
+
+    expect(await screen.findByRole('heading', { name: /my profile/i })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'Jane Updated' } });
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: 'jane.updated@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(mockedPatch).toHaveBeenCalledWith('/auth/me', {
+        name: 'Jane Updated',
+        email: 'jane.updated@example.com',
+      });
+    });
+
+    expect(await screen.findByText('Jane Updated')).toBeInTheDocument();
   });
 });

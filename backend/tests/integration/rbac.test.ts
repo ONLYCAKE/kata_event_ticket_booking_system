@@ -81,6 +81,7 @@ describe('RBAC & Ownership Integration Tests (RBAC-001..RBAC-010)', () => {
   });
 
   beforeEach(async () => {
+    await prisma.ticket.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
@@ -123,6 +124,7 @@ describe('RBAC & Ownership Integration Tests (RBAC-001..RBAC-010)', () => {
   });
 
   afterAll(async () => {
+    await prisma.ticket.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();

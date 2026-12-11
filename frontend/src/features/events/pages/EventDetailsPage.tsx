@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   ArrowLeft,
   Calendar,
@@ -15,6 +16,7 @@ import { LoadingState } from '../../../components/common/LoadingState';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { Dialog } from '../../../components/ui/Dialog';
 import { useAuth } from '../../../context/auth-context';
 import { useToast } from '../../../context/toast-context';
 import { calculateDecimalTotal, formatCurrency } from '../../../lib/money';
@@ -22,6 +24,7 @@ import { formatUtcDateTime } from '../../../lib/utils';
 import { extractApiError } from '../../../services/api-client';
 import { BookTicketsResponseData, EventItem } from '../../../types/api.types';
 import { bookEventTickets } from '../../bookings/api/bookings-api';
+import { setIssuedTicketTokens } from '../../tickets/ticket-token-store';
 import { fetchEventById } from '../api/events-api';
 
 export function EventDetailsPage() {
@@ -36,6 +39,7 @@ export function EventDetailsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isBooking, setIsBooking] = useState(false);
   const [confirmation, setConfirmation] = useState<BookTicketsResponseData | null>(null);
 
@@ -93,7 +97,7 @@ export function EventDetailsPage() {
   const isSoldOut = event.availableSeats <= 0;
   const estimatedTotal = calculateDecimalTotal(event.ticketPrice, quantity);
 
-  const handleBookClick = async () => {
+  const handleBookClick = () => {
     if (!user) {
       navigate('/login', { state: { from: location.pathname } });
       return;
@@ -110,18 +114,27 @@ export function EventDetailsPage() {
     }
 
     setBookingError(null);
+    setIsReviewOpen(true);
+  };
+
+  const handleConfirmBooking = async () => {
+    setBookingError(null);
     setIsBooking(true);
     try {
       const result = await bookEventTickets(event.id, quantity);
+      setIssuedTicketTokens(result.issuedTickets);
       setConfirmation(result);
       setEvent((prev) => (prev ? { ...prev, availableSeats: result.event.availableSeats } : prev));
       setQuantity(1);
+      setIsReviewOpen(false);
       showToast({
         title: 'Tickets booked',
         description: `Confirmed ${result.booking.tickets} ticket(s) for ${result.event.name}.`,
         variant: 'success',
       });
+      navigate('/my-tickets');
     } catch (err) {
+      setIsReviewOpen(false);
       const parsed = extractApiError(err);
       if (parsed.status === 401) {
         navigate('/login', { state: { from: location.pathname } });
@@ -225,12 +238,59 @@ export function EventDetailsPage() {
                 {confirmation.booking.tickets} ticket(s) &middot; Total{' '}
                 {formatCurrency(confirmation.booking.totalPrice)}
               </p>
-              <Link
-                to="/my-bookings"
-                className="mt-2 inline-block text-xs font-semibold text-primary hover:underline"
-              >
-                View My Bookings &rarr;
-              </Link>
+              {confirmation.issuedTickets && confirmation.issuedTickets.length > 0 && (
+                <div className="mt-3 space-y-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    {confirmation.issuedTickets.map((t) => (
+                      <Link
+                        key={t.id}
+                        to={`/my-tickets/${t.id}`}
+                        state={{ qrToken: t.qrToken }}
+                        className="rounded-md border border-primary/30 bg-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-primary-dark hover:bg-primary-light"
+                      >
+                        {t.ticketNumber}
+                      </Link>
+                    ))}
+                  </div>
+                  <div className="flex flex-col items-center rounded-lg border border-border bg-white p-3">
+                    <QRCodeSVG
+                      value={
+                        confirmation.issuedTickets.length === 1
+                          ? confirmation.issuedTickets[0].qrToken
+                          : JSON.stringify({
+                              bookingId: confirmation.booking.id,
+                              tickets: confirmation.issuedTickets.map((t) => ({
+                                id: t.id,
+                                ticketNumber: t.ticketNumber,
+                                token: t.qrToken,
+                              })),
+                            })
+                      }
+                      size={140}
+                      level="M"
+                    />
+                    <p className="mt-1.5 text-[11px] text-text-secondary">
+                      {confirmation.issuedTickets.length > 1
+                        ? `Combined QR for all ${confirmation.issuedTickets.length} tickets`
+                        : 'Show this QR code at the entrance'}
+                    </p>
+                  </div>
+                </div>
+              )}
+              <div className="mt-2.5 flex flex-wrap gap-3">
+                <Link
+                  to="/my-tickets"
+                  className="inline-block text-xs font-semibold text-primary hover:underline"
+                >
+                  View My Tickets &rarr;
+                </Link>
+                <Link
+                  to="/my-bookings"
+                  className="inline-block text-xs font-medium text-text-secondary hover:underline"
+                >
+                  My Bookings
+                </Link>
+              </div>
             </div>
           )}
 
@@ -315,6 +375,63 @@ export function EventDetailsPage() {
           </div>
         </Card>
       </div>
+
+      <Dialog
+        open={isReviewOpen}
+        onClose={() => {
+          if (!isBooking) setIsReviewOpen(false);
+        }}
+        title="Review Your Booking"
+        description="Please verify your event details and ticket total before confirming."
+      >
+        <div className="space-y-4">
+          <div className="space-y-2 rounded-lg border border-border bg-bg p-4 text-sm">
+            <div className="flex justify-between gap-3">
+              <span className="text-text-secondary">Event</span>
+              <span className="text-right font-semibold text-primary-dark">{event.name}</span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="text-text-secondary">Venue</span>
+              <span className="text-right text-text-primary">{event.venue}</span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="text-text-secondary">Date &amp; Time</span>
+              <span className="text-right text-text-primary">
+                {formatUtcDateTime(event.startsAt)}
+              </span>
+            </div>
+            <div className="flex justify-between gap-3 border-t border-border pt-2">
+              <span className="text-text-secondary">Tickets</span>
+              <span className="font-medium text-primary-dark">
+                {quantity} &times; {formatCurrency(event.ticketPrice)}
+              </span>
+            </div>
+            <div className="flex justify-between gap-3 border-t border-border pt-2 text-base font-bold text-primary-dark">
+              <span>Total Amount</span>
+              <span>{formatCurrency(estimatedTotal)}</span>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-3">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setIsReviewOpen(false)}
+              disabled={isBooking}
+            >
+              Back to Edit
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              isLoading={isBooking}
+              onClick={() => void handleConfirmBooking()}
+            >
+              Confirm Booking
+            </Button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }

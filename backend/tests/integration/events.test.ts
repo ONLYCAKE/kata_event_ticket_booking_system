@@ -43,6 +43,8 @@ describe('Event Management Integration Tests (EVT-001..EVT-050)', () => {
       ],
     });
 
+    await prisma.ticket.deleteMany();
+
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
@@ -84,6 +86,7 @@ describe('Event Management Integration Tests (EVT-001..EVT-050)', () => {
   });
 
   afterAll(async () => {
+    await prisma.ticket.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();

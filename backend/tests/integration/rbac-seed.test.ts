@@ -16,6 +16,7 @@ describe('RBAC & Admin Bootstrap Seed Tests', () => {
   });
 
   beforeEach(async () => {
+    await prisma.ticket.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
@@ -25,6 +26,7 @@ describe('RBAC & Admin Bootstrap Seed Tests', () => {
   });
 
   afterAll(async () => {
+    await prisma.ticket.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();

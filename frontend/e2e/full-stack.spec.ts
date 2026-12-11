@@ -20,24 +20,26 @@ test.describe('Full-Stack E2E Journeys (Real Backend + PostgreSQL)', () => {
     await page.getByLabel('Password').fill('AdminE2EPassword123!');
     await page.getByRole('button', { name: 'Sign In' }).click();
 
-    await expect(page.getByRole('link', { name: 'Admin Dashboard' })).toBeVisible();
-    await page.getByRole('link', { name: 'Admin Dashboard' }).click();
-
     await expect(page.getByRole('heading', { name: 'Admin Dashboard' })).toBeVisible();
     await page.screenshot({ path: path.join(screenshotsDir, 'admin-dashboard.png'), fullPage: true });
 
-    await page.getByRole('link', { name: 'Create Event' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Create Event' })).toBeVisible();
-    await page.getByLabel('Event code').fill('E2E-CONCERT-01');
-    await page.getByLabel('Category').selectOption('CONCERT');
-    await page.getByLabel('Event name').fill('E2E Symphony Night');
-    await page.getByLabel('Venue').fill('Ahmedabad Arena');
-    await page.getByLabel('Event date').fill('2028-06-15');
-    await page.getByLabel('Event time').fill('19:00');
-    await page.getByLabel('Ticket price').fill('1200.00');
-    await page.getByLabel('Available seats').fill('10');
-    await expect(page.getByLabel('Event code')).toHaveValue('E2E-CONCERT-01');
     await page.getByRole('button', { name: 'Create Event' }).click();
+    const createDialog = page.getByRole('dialog');
+    await expect(createDialog).toBeVisible();
+    await expect(createDialog.getByLabel('Event code')).toHaveAttribute('readonly', '');
+    await expect(createDialog.getByLabel('Event code')).toHaveValue(
+      `CONCERT-${new Date().getUTCFullYear()}-0001`
+    );
+    await createDialog.getByLabel('Category').selectOption('CONCERT');
+    await createDialog.getByLabel('Event name').fill('E2E Symphony Night');
+    await createDialog.getByLabel('Venue').fill('Ahmedabad Arena');
+    await createDialog.getByLabel('Event date').fill('2028-06-15');
+    await createDialog.getByLabel('Event time').fill('19:00');
+    await createDialog.getByLabel('Ticket price').fill('1200.00');
+    await createDialog.getByLabel('Available seats').fill('10');
+    await createDialog.getByRole('button', { name: 'Create Event' }).click();
+    await expect(createDialog).toBeHidden();
+    await page.getByRole('link', { name: 'Events', exact: true }).click();
 
     await expect(page.getByRole('heading', { name: 'Manage Events' })).toBeVisible();
     await expect(page.getByText('E2E Symphony Night').first()).toBeVisible();
@@ -58,15 +60,17 @@ test.describe('Full-Stack E2E Journeys (Real Backend + PostgreSQL)', () => {
     await expect(page.getByText('15').first()).toBeVisible();
 
     // Create and Delete a temporary eligible event
-    await page.getByRole('link', { name: 'Create Event' }).first().click();
-    await page.getByLabel('Event code').fill('E2E-TEMP-DEL');
-    await page.getByLabel('Event name').fill('Temp Deletable Event');
-    await page.getByLabel('Venue').fill('Temp Hall');
-    await page.getByLabel('Event date').fill('2028-07-01');
-    await page.getByLabel('Event time').fill('18:00');
-    await page.getByLabel('Ticket price').fill('500.00');
-    await page.getByLabel('Available seats').fill('20');
     await page.getByRole('button', { name: 'Create Event' }).click();
+    const tempDialog = page.getByRole('dialog');
+    await expect(tempDialog).toBeVisible();
+    await tempDialog.getByLabel('Event name').fill('Temp Deletable Event');
+    await tempDialog.getByLabel('Venue').fill('Temp Hall');
+    await tempDialog.getByLabel('Event date').fill('2028-07-01');
+    await tempDialog.getByLabel('Event time').fill('18:00');
+    await tempDialog.getByLabel('Ticket price').fill('500.00');
+    await tempDialog.getByLabel('Available seats').fill('20');
+    await tempDialog.getByRole('button', { name: 'Create Event' }).click();
+    await expect(tempDialog).toBeHidden();
 
     await expect(page.getByText('Temp Deletable Event').first()).toBeVisible();
     await page.getByRole('button', { name: 'Delete Temp Deletable Event' }).click();
@@ -122,13 +126,15 @@ test.describe('Full-Stack E2E Journeys (Real Backend + PostgreSQL)', () => {
     await page.getByRole('button', { name: 'Increase ticket quantity' }).click();
     await page.getByRole('button', { name: 'Increase ticket quantity' }).click();
     await page.getByRole('button', { name: 'Book Tickets' }).click();
+    await expect(page.getByRole('heading', { name: 'Review Your Booking' })).toBeVisible();
+    await page.getByRole('button', { name: 'Confirm Booking' }).click();
 
     await expect(page.getByText('Booking Confirmed!')).toBeVisible();
     await expect(page.getByText('12 seats available')).toBeVisible();
     await page.screenshot({ path: path.join(screenshotsDir, 'event-details-booked.png'), fullPage: true });
 
     // My Bookings & Cancel (12 -> 15 seats)
-    await page.getByRole('link', { name: 'View My Bookings' }).click();
+    await page.getByRole('link', { name: 'My Bookings', exact: true }).first().click();
     await expect(page.getByRole('heading', { name: 'My Bookings' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'E2E Symphony Gala' })).toBeVisible();
     await expect(page.getByText('CONFIRMED', { exact: true })).toBeVisible();
@@ -143,7 +149,9 @@ test.describe('Full-Stack E2E Journeys (Real Backend + PostgreSQL)', () => {
     await expect(page.getByText('15 seats available')).toBeVisible();
 
     // Logout & Register Customer B to verify isolation
-    await page.getByRole('button', { name: 'Logout' }).click();
+    await page.getByRole('button', { name: 'Open profile menu' }).click();
+    await page.getByRole('menuitem', { name: 'Logout' }).click();
+    await page.getByRole('button', { name: 'Confirm Logout' }).click();
     await page.goto('/register');
     await page.getByLabel('Full name').fill('Customer B');
     await page.getByLabel('Email address').fill('e2e-cust-b@example.com');

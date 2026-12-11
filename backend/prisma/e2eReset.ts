@@ -17,6 +17,7 @@ if (!process.env.DATABASE_URL || process.env.DATABASE_URL.includes('event_bookin
 const prisma = new PrismaClient();
 
 async function main() {
+  await prisma.ticket.deleteMany();
   await prisma.booking.deleteMany();
   await prisma.event.deleteMany();
   await prisma.user.deleteMany();

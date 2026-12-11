@@ -13,6 +13,10 @@ export const eventFormSchema = z.object({
   category: z.enum(['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE']),
   eventDate: z.string().min(1, 'Event date is required'),
   eventTime: z.string().min(1, 'Event time is required'),
+  checkInOpensDate: z.string().optional(),
+  checkInOpensTime: z.string().optional(),
+  checkInClosesDate: z.string().optional(),
+  checkInClosesTime: z.string().optional(),
   ticketPrice: z
     .string()
     .trim()
@@ -21,6 +25,64 @@ export const eventFormSchema = z.object({
     .number({ invalid_type_error: 'Available seats must be an integer' })
     .int('Available seats must be a whole number')
     .min(0, 'Available seats cannot be negative'),
+})
+.superRefine((data, ctx) => {
+  const hasAnyCheckIn = Boolean(
+    data.checkInOpensDate ||
+      data.checkInOpensTime ||
+      data.checkInClosesDate ||
+      data.checkInClosesTime
+  );
+  if (!hasAnyCheckIn) return;
+
+  if (!data.checkInOpensDate || !data.checkInOpensTime) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Check-in opening date and time are required when configuring check-in',
+      path: ['checkInOpensDate'],
+    });
+  }
+  if (!data.checkInClosesDate || !data.checkInClosesTime) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Check-in closing date and time are required when configuring check-in',
+      path: ['checkInClosesDate'],
+    });
+  }
+  if (
+    data.checkInOpensDate &&
+    data.checkInOpensTime &&
+    data.checkInClosesDate &&
+    data.checkInClosesTime &&
+    data.eventDate &&
+    data.eventTime
+  ) {
+    const opensAt = new Date(`${data.checkInOpensDate}T${data.checkInOpensTime}:00`).getTime();
+    const closesAt = new Date(`${data.checkInClosesDate}T${data.checkInClosesTime}:00`).getTime();
+    const startsAt = new Date(`${data.eventDate}T${data.eventTime}:00`).getTime();
+
+    if (opensAt >= closesAt) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Check-in opening time must be earlier than closing time',
+        path: ['checkInOpensDate'],
+      });
+    }
+    if (opensAt >= startsAt) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Check-in opening time must be earlier than event start time',
+        path: ['checkInOpensDate'],
+      });
+    }
+    if (closesAt > startsAt) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Check-in closing time must be at or before event start time',
+        path: ['checkInClosesDate'],
+      });
+    }
+  }
 });
 
 export const addSeatsFormSchema = z.object({

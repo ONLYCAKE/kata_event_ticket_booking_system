@@ -15,6 +15,13 @@ export const PERMISSION_DEFINITIONS = [
   { key: 'bookings:create', description: 'Book event tickets' },
   { key: 'bookings:read_own', description: 'View own bookings' },
   { key: 'bookings:cancel_own', description: 'Cancel own bookings' },
+  { key: 'tickets:read_own', description: 'View own digital tickets' },
+  { key: 'tickets:verify', description: 'Verify ticket QR codes' },
+  { key: 'tickets:check_in', description: 'Check in valid tickets' },
+  { key: 'customers:read', description: 'List and search customer accounts' },
+  { key: 'customers:view', description: 'View customer profile, booking, and ticket history' },
+  { key: 'customers:update_status', description: 'Suspend or reactivate customer accounts' },
+  { key: 'customers:resend_verification', description: 'Resend verification email to unverified customers' },
 ] as const;
 
 export const ROLE_PERMISSION_MATRIX: Record<string, readonly string[]> = {
@@ -28,6 +35,13 @@ export const ROLE_PERMISSION_MATRIX: Record<string, readonly string[]> = {
     'bookings:create',
     'bookings:read_own',
     'bookings:cancel_own',
+    'tickets:read_own',
+    'tickets:verify',
+    'tickets:check_in',
+    'customers:read',
+    'customers:view',
+    'customers:update_status',
+    'customers:resend_verification',
   ],
   [ROLES.CUSTOMER]: [
     'events:read',
@@ -35,6 +49,7 @@ export const ROLE_PERMISSION_MATRIX: Record<string, readonly string[]> = {
     'bookings:create',
     'bookings:read_own',
     'bookings:cancel_own',
+    'tickets:read_own',
   ],
 };
 

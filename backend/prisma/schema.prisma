@@ -19,15 +19,33 @@ enum BookingStatus {
   CANCELLED
 }
 
-model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  name         String
-  email        String    @unique
-  passwordHash String
-  roleId       String    @db.Uuid
+enum TicketStatus {
+  ISSUED
+  USED
+  CANCELLED
+}
 
-  role         Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  bookings     Booking[]
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+model User {
+  id                String        @id @default(uuid()) @db.Uuid
+  name              String
+  email             String        @unique
+  passwordHash      String
+  roleId            String        @db.Uuid
+  emailVerifiedAt   DateTime?     @map("email_verified_at") @db.Timestamptz(6)
+  status            AccountStatus @default(ACTIVE)
+  suspendedAt       DateTime?     @map("suspended_at") @db.Timestamptz(6)
+  suspendedReason   String?       @map("suspended_reason")
+  suspendedByUserId String?       @map("suspended_by_user_id") @db.Uuid
+
+  role                    Role                     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  emailVerificationTokens EmailVerificationToken[]
+  bookings         Booking[]
+  checkedInTickets Ticket[]  @relation("TicketCheckedInBy")
 
   createdAt    DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
@@ -81,8 +99,10 @@ model Event {
   name           String
   venue          String
   category       EventCategory
-  startsAt       DateTime      @db.Timestamptz(3)
-  ticketPrice    Decimal       @db.Decimal(10, 2)
+  startsAt        DateTime      @db.Timestamptz(3)
+  checkInOpensAt  DateTime?     @db.Timestamptz(3)
+  checkInClosesAt DateTime?     @db.Timestamptz(3)
+  ticketPrice     Decimal       @db.Decimal(10, 2)
   availableSeats Int
 
   bookings       Booking[]
@@ -110,9 +130,84 @@ model Booking {
 
   user        User          @relation(fields: [userId], references: [id], onDelete: Restrict)
   event       Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  ticketItems Ticket[]
 
   @@index([userId, bookedAt])
   @@index([eventId, status])
   @@map("bookings")
 }
 
+model Ticket {
+  id                String       @id @default(uuid()) @db.Uuid
+  bookingId         String       @db.Uuid
+  ticketNumber      String       @unique
+  tokenHash         String       @unique
+  encryptedToken    String?      @map("encrypted_token")
+  status            TicketStatus @default(ISSUED)
+  issuedAt          DateTime     @default(now()) @db.Timestamptz(3)
+  checkedInAt       DateTime?    @db.Timestamptz(3)
+  checkedInByUserId String?      @db.Uuid
+
+  booking           Booking      @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  checkedInBy       User?        @relation("TicketCheckedInBy", fields: [checkedInByUserId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+  @@index([status])
+  @@map("tickets")
+}
+
+
+enum EmailOutboxStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
+model EmailOutbox {
+  id            String            @id @default(uuid()) @db.Uuid
+  recipient     String
+  subject       String
+  template      String
+  payload       Json
+  status        EmailOutboxStatus @default(PENDING)
+  attempts      Int               @default(0)
+  nextAttemptAt DateTime          @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  sentAt        DateTime?         @map("sent_at") @db.Timestamptz(6)
+  lastError     String?           @map("last_error")
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, nextAttemptAt])
+  @@index([createdAt])
+  @@map("email_outbox")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("email_verification_tokens")
+}
+
+model AuditLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  actorUserId  String   @map("actor_user_id") @db.Uuid
+  targetUserId String   @map("target_user_id") @db.Uuid
+  action       String
+  reason       String?
+  metadata     Json?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([targetUserId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("audit_logs")
+}

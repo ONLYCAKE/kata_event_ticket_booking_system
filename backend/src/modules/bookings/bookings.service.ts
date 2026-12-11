@@ -1,6 +1,10 @@
-import { BookingStatus } from '@prisma/client';
+import { BookingStatus, TicketStatus } from '@prisma/client';
+import { env } from '../../config/env';
 import { AppError } from '../../shared/errors/AppError';
 import { prisma } from '../../shared/prisma';
+import { emailService } from '../email/email.service';
+import { encryptQrToken } from '../tickets/ticket-crypto';
+import { generateSecureQrToken, generateTicketNumber } from '../tickets/ticket-token';
 import {
   createBookingRecord,
   decrementEventSeatsIfAvailable,
@@ -72,6 +76,70 @@ export async function bookEventTickets(params: {
         totalPrice,
       });
 
+      const issuedTickets = [];
+      for (let i = 0; i < params.tickets; i++) {
+        const { rawToken, tokenHash } = generateSecureQrToken();
+        const ticket = await tx.ticket.create({
+          data: {
+            bookingId: booking.id,
+            ticketNumber: generateTicketNumber(),
+            tokenHash,
+            encryptedToken: encryptQrToken(rawToken),
+            status: TicketStatus.ISSUED,
+          },
+          select: {
+            id: true,
+            ticketNumber: true,
+            status: true,
+            issuedAt: true,
+          },
+        });
+        issuedTickets.push({
+          id: ticket.id,
+          ticketNumber: ticket.ticketNumber,
+          status: ticket.status,
+          issuedAt: ticket.issuedAt.toISOString(),
+          qrToken: rawToken,
+        });
+      }
+
+      const [owner, eventMeta] = await Promise.all([
+        tx.user.findUnique({
+          where: { id: params.userId },
+          select: { name: true, email: true },
+        }),
+        tx.event.findUnique({
+          where: { id: event.id },
+          select: { venue: true },
+        }),
+      ]);
+
+      if (owner) {
+        await emailService.queueEmail(
+          {
+            recipient: owner.email,
+            subject: `Booking Confirmed: ${event.name}`,
+            template: 'BOOKING_CONFIRMATION',
+            payload: {
+              recipientName: owner.name,
+              bookingReference: booking.id.slice(0, 8).toUpperCase(),
+              eventName: event.name,
+              eventDateTime: event.startsAt.toISOString(),
+              venue: eventMeta?.venue ?? 'EventPulse Venue',
+              quantity: booking.tickets,
+              totalPrice: `₹${booking.totalPrice.toFixed(2)}`,
+              supportEmail: env.smtp.fromAddress,
+              tickets: issuedTickets.map((t) => ({
+                ticketId: t.id,
+                ticketNumber: t.ticketNumber,
+                ticketUrl: `${env.frontendUrl}/my-tickets/${t.id}`,
+              })),
+            },
+          },
+          tx
+        );
+      }
+
       return {
         booking: {
           id: booking.id,
@@ -86,6 +154,7 @@ export async function bookEventTickets(params: {
           name: event.name,
           availableSeats: event.availableSeats,
         },
+        issuedTickets,
       };
     });
   } catch (err) {
@@ -182,6 +251,20 @@ export async function cancelBooking(params: {
       });
     }
 
+    const usedTicketsCount = await tx.ticket.count({
+      where: {
+        bookingId: booking.id,
+        status: TicketStatus.USED,
+      },
+    });
+    if (usedTicketsCount > 0) {
+      throw new AppError({
+        statusCode: 409,
+        code: 'TICKET_ALREADY_USED',
+        message: 'Booking cannot be cancelled because one or more tickets have already been used.',
+      });
+    }
+
     const updatedCount = await markBookingCancelledIfConfirmedTx(tx, booking.id, now);
     if (updatedCount !== 1) {
       throw new AppError({
@@ -190,6 +273,16 @@ export async function cancelBooking(params: {
         message: 'This booking has already been cancelled.',
       });
     }
+
+    await tx.ticket.updateMany({
+      where: {
+        bookingId: booking.id,
+        status: TicketStatus.ISSUED,
+      },
+      data: {
+        status: TicketStatus.CANCELLED,
+      },
+    });
 
     const updatedEvent = await restoreEventSeatsTx(tx, lockedEvent.id, booking.tickets);
 

@@ -169,36 +169,49 @@ describe('Admin Dashboard & Event Management Tests (ADM-001..ADM-034)', () => {
       },
     });
 
-    renderAdminAt('/admin/events/create');
+    renderAdminAt('/admin/events');
 
-    expect(await screen.findByRole('heading', { name: /create event/i })).toBeInTheDocument();
-
+    expect(await screen.findByRole('heading', { name: /manage events/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /create event/i }));
-    expect(await screen.findByText(/event name is required/i)).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog');
+    const currentYear = new Date().getUTCFullYear();
+    const codeInput = within(dialog).getByLabelText(/event code/i) as HTMLInputElement;
+    expect(codeInput).toHaveAttribute('readonly');
+    expect(codeInput.value).toBe(`CONCERT-${currentYear}-0001`);
 
-    fireEvent.change(screen.getByLabelText(/event code/i), { target: { value: 'EVT-2027-99' } });
-    fireEvent.change(screen.getByLabelText(/event name/i), { target: { value: 'Jazz Night' } });
-    fireEvent.change(screen.getByLabelText(/venue/i), { target: { value: 'Main Hall' } });
-    fireEvent.change(screen.getByLabelText(/event date/i), { target: { value: '2027-09-10' } });
-    fireEvent.change(screen.getByLabelText(/event time/i), { target: { value: '19:30' } });
-    fireEvent.change(screen.getByLabelText(/ticket price/i), { target: { value: '850.00' } });
-    fireEvent.change(screen.getByLabelText(/available seats/i), { target: { value: '200' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^create event$/i }));
+    expect(await within(dialog).findByText(/event name is required/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /create event/i }));
+    fireEvent.change(within(dialog).getByLabelText(/event name/i), {
+      target: { value: 'Jazz Night' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/venue/i), { target: { value: 'Main Hall' } });
+    fireEvent.change(within(dialog).getByLabelText(/event date/i), {
+      target: { value: '2027-09-10' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/event time/i), { target: { value: '19:30' } });
+    fireEvent.change(within(dialog).getByLabelText(/ticket price/i), {
+      target: { value: '850.00' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/available seats/i), {
+      target: { value: '200' },
+    });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /^create event$/i }));
     expect(
-      await screen.findByText(/an event with this event code already exists/i)
+      await within(dialog).findByText(/an event with this event code already exists/i)
     ).toBeInTheDocument();
 
     mockedPost.mockResolvedValueOnce({
       data: { success: true, data: { event: SAMPLE_EVENT } },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /create event/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^create event$/i }));
     await waitFor(() => {
       expect(mockedPost).toHaveBeenCalledWith(
         '/events',
         expect.objectContaining({
-          eventCode: 'EVT-2027-99',
+          eventCode: `CONCERT-${currentYear}-0001`,
           name: 'Jazz Night',
           availableSeats: 200,
         })
@@ -313,5 +326,79 @@ describe('Admin Dashboard & Event Management Tests (ADM-001..ADM-034)', () => {
     expect(
       await screen.findByText(/this event cannot be deleted because booking records exist/i)
     ).toBeInTheDocument();
+  });
+
+  it('Auto-generates sequential read-only Event code per Category in Create Event', async () => {
+    const currentYear = new Date().getUTCFullYear();
+    mockedGet.mockImplementation((url, config) => {
+      if (url === '/auth/me') {
+        return Promise.resolve({ data: { success: true, data: { user: ADMIN_USER } } });
+      }
+      if (
+        url === '/events/search' &&
+        (config?.params as { category?: string } | undefined)?.category === 'CONCERT'
+      ) {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: [{ ...SAMPLE_EVENT, eventCode: `CONCERT-${currentYear}-0001` }],
+            meta: { page: 1, limit: 100, total: 1, totalPages: 1 },
+          },
+        });
+      }
+      return Promise.resolve({
+        data: { success: true, data: [], meta: { page: 1, limit: 100, total: 0, totalPages: 0 } },
+      });
+    });
+
+    renderAdminAt('/admin/events');
+
+    expect(await screen.findByRole('heading', { name: /manage events/i })).toBeInTheDocument();
+
+    const collapseBtn = screen.getByRole('button', { name: /collapse sidebar/i });
+    fireEvent.click(collapseBtn);
+    expect(screen.getByRole('button', { name: /expand sidebar/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /create event/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    const codeInput = within(dialog).getByLabelText(/event code/i) as HTMLInputElement;
+    expect(codeInput).toHaveAttribute('readonly');
+    await waitFor(() => {
+      expect(codeInput.value).toBe(`CONCERT-${currentYear}-0002`);
+    });
+
+    fireEvent.change(within(dialog).getByLabelText(/category/i), { target: { value: 'THEATRE' } });
+    await waitFor(() => {
+      expect(codeInput.value).toBe(`THEATRE-${currentYear}-0001`);
+    });
+
+    const priceInput = within(dialog).getByLabelText(/ticket price/i) as HTMLInputElement;
+    fireEvent.change(priceInput, { target: { value: 'abc1250.55xyz' } });
+    expect(priceInput.value).toBe('1250.55');
+
+    const countryButton = within(dialog).getByLabelText(/country/i);
+    const stateButton = within(dialog).getByLabelText(/state/i);
+    const cityButton = within(dialog).getByLabelText(/city/i);
+    expect(stateButton).toBeDisabled();
+    expect(cityButton).toBeDisabled();
+
+    fireEvent.click(countryButton);
+    const listbox = within(dialog).getByRole('listbox', { name: /country/i });
+    expect(within(listbox).getAllByRole('option')).toHaveLength(10);
+
+    fireEvent.change(within(dialog).getByLabelText(/search country/i), {
+      target: { value: 'India' },
+    });
+    fireEvent.click(within(listbox).getByRole('option', { name: 'India' }));
+    expect(stateButton).not.toBeDisabled();
+
+    fireEvent.click(stateButton);
+    const stateListbox = within(dialog).getByRole('listbox', { name: /state/i });
+    fireEvent.change(within(dialog).getByLabelText(/search state/i), {
+      target: { value: 'Gujarat' },
+    });
+    fireEvent.click(within(stateListbox).getByRole('option', { name: 'Gujarat' }));
+    expect(cityButton).not.toBeDisabled();
   });
 });

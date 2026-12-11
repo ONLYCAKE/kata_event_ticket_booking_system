@@ -24,8 +24,22 @@ const LoginPage = lazy(() =>
 const RegisterPage = lazy(() =>
   import('../features/auth/pages/RegisterPage').then((m) => ({ default: m.RegisterPage }))
 );
+const VerifyEmailPage = lazy(() =>
+  import('../features/auth/pages/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage }))
+);
+const ProfilePage = lazy(() =>
+  import('../features/auth/pages/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+);
 const MyBookingsPage = lazy(() =>
   import('../features/bookings/pages/MyBookingsPage').then((m) => ({ default: m.MyBookingsPage }))
+);
+const MyTicketsPage = lazy(() =>
+  import('../features/tickets/pages/MyTicketsPage').then((m) => ({ default: m.MyTicketsPage }))
+);
+const TicketDetailsPage = lazy(() =>
+  import('../features/tickets/pages/TicketDetailsPage').then((m) => ({
+    default: m.TicketDetailsPage,
+  }))
 );
 const ForbiddenPage = lazy(() =>
   import('../components/common/ForbiddenPage').then((m) => ({ default: m.ForbiddenPage }))
@@ -45,11 +59,23 @@ const AdminDashboardPage = lazy(() =>
 const AdminEventsPage = lazy(() =>
   import('../features/admin/pages/AdminEventsPage').then((m) => ({ default: m.AdminEventsPage }))
 );
-const CreateEventPage = lazy(() =>
-  import('../features/admin/pages/CreateEventPage').then((m) => ({ default: m.CreateEventPage }))
-);
 const EditEventPage = lazy(() =>
   import('../features/admin/pages/EditEventPage').then((m) => ({ default: m.EditEventPage }))
+);
+const TicketScannerPage = lazy(() =>
+  import('../features/admin/pages/TicketScannerPage').then((m) => ({
+    default: m.TicketScannerPage,
+  }))
+);
+const AdminCustomersPage = lazy(() =>
+  import('../features/admin/pages/AdminCustomersPage').then((m) => ({
+    default: m.AdminCustomersPage,
+  }))
+);
+const AdminCustomerDetailsPage = lazy(() =>
+  import('../features/admin/pages/AdminCustomerDetailsPage').then((m) => ({
+    default: m.AdminCustomerDetailsPage,
+  }))
 );
 
 const ADMIN_PERMISSIONS = ['events:create', 'events:update', 'events:delete', 'events:add_seats'];
@@ -64,6 +90,7 @@ export function AppRoutes() {
           <Route path="/events/:id" element={<EventDetailsPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route
             path="/my-bookings"
             element={
@@ -71,6 +98,34 @@ export function AppRoutes() {
                 <PermissionGuard permission="bookings:read_own">
                   <MyBookingsPage />
                 </PermissionGuard>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-tickets"
+            element={
+              <ProtectedRoute>
+                <PermissionGuard permission="tickets:read_own">
+                  <MyTicketsPage />
+                </PermissionGuard>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-tickets/:id"
+            element={
+              <ProtectedRoute>
+                <PermissionGuard permission="tickets:read_own">
+                  <TicketDetailsPage />
+                </PermissionGuard>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
               </ProtectedRoute>
             }
           />
@@ -90,11 +145,31 @@ export function AppRoutes() {
         >
           <Route index element={<AdminDashboardPage />} />
           <Route path="events" element={<AdminEventsPage />} />
+          <Route path="profile" element={<ProfilePage />} />
           <Route
-            path="events/create"
+            path="ticket-scanner"
             element={
-              <PermissionGuard permission="events:create">
-                <CreateEventPage />
+              <PermissionGuard
+                permission="tickets:verify"
+                anyOf={['tickets:verify', 'tickets:check_in']}
+              >
+                <TicketScannerPage />
+              </PermissionGuard>
+            }
+          />
+          <Route
+            path="customers"
+            element={
+              <PermissionGuard permission="customers:read">
+                <AdminCustomersPage />
+              </PermissionGuard>
+            }
+          />
+          <Route
+            path="customers/:id"
+            element={
+              <PermissionGuard permission="customers:view">
+                <AdminCustomerDetailsPage />
               </PermissionGuard>
             }
           />

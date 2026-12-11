@@ -70,3 +70,18 @@ Executed against live Express API (`PORT=5001`, `event_booking_test`) + Vite (`P
 - **Manual Verification:** Verified PostgreSQL 18 service status, schema tables (`\dt`), RBAC permission rows (`14` rows across `ADMIN` and `CUSTOMER`), and idempotent seed counts directly via `psql`.
 - **Not Executed:** Formal load/stress benchmarking beyond concurrency race tests; production cloud deployment (out of scope).
 
+
+
+## Phase 14 — Digital Ticketing, QR Verification & Check-In Verification
+
+| Check | Command | Result |
+|---|---|---|
+| Backend Lint | `npm run lint` | PASS (0 errors, 0 warnings) |
+| Backend Typecheck | `npm run typecheck` | PASS |
+| Backend Build | `npm run build` | PASS |
+| Backend Jest Suite | `npm test` | PASS (11 suites, 110 tests passed) |
+| Frontend Lint | `npm run lint` | PASS (0 errors, 0 warnings) |
+| Frontend Typecheck | `npm run typecheck` | PASS |
+| Frontend Vitest Suite | `npm test` | PASS (9 files, 32 tests passed) |
+| Frontend Production Build | `npm run build` | PASS (`dist/assets/index-DFcZPMcZ.js` 385.45 kB) |
+| Playwright Full-Stack E2E | `npm run test:e2e` | PASS (2 passed, 40.2s) |

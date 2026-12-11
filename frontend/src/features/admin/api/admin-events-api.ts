@@ -7,6 +7,8 @@ export interface CreateAdminEventPayload {
   venue: string;
   category: EventCategory;
   startsAt: string;
+  checkInOpensAt?: string | null;
+  checkInClosesAt?: string | null;
   ticketPrice: string;
   availableSeats: number;
 }
@@ -17,6 +19,8 @@ export interface UpdateAdminEventPayload {
   venue: string;
   category: EventCategory;
   startsAt: string;
+  checkInOpensAt?: string | null;
+  checkInClosesAt?: string | null;
   ticketPrice: string;
 }
 

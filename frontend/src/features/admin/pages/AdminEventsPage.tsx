@@ -20,6 +20,7 @@ import { EventCategory, EventItem, PaginationMeta } from '../../../types/api.typ
 import { searchEvents } from '../../events/api/events-api';
 import { deleteAdminEvent } from '../api/admin-events-api';
 import { AddSeatsDialog } from '../components/AddSeatsDialog';
+import { CreateEventDialog } from '../components/CreateEventDialog';
 
 const CATEGORIES: EventCategory[] = ['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE'];
 
@@ -40,6 +41,7 @@ export function AdminEventsPage() {
   const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [eventForSeats, setEventForSeats] = useState<EventItem | null>(null);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const loadEvents = useCallback(
     async (signal?: AbortSignal) => {
@@ -116,12 +118,10 @@ export function AdminEventsPage() {
         </div>
 
         {hasPermission('events:create') && (
-          <Link to="/admin/events/create">
-            <Button variant="primary">
-              <PlusCircle className="h-4 w-4" aria-hidden="true" />
-              Create Event
-            </Button>
-          </Link>
+          <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
+            <PlusCircle className="h-4 w-4" aria-hidden="true" />
+            Create Event
+          </Button>
         )}
       </div>
 
@@ -166,9 +166,9 @@ export function AdminEventsPage() {
           description="No events match your current filters, or no events have been created yet."
           action={
             hasPermission('events:create') ? (
-              <Link to="/admin/events/create">
-                <Button variant="primary">Create First Event</Button>
-              </Link>
+              <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
+                Create First Event
+              </Button>
             ) : undefined
           }
         />
@@ -314,6 +314,14 @@ export function AdminEventsPage() {
       <AddSeatsDialog
         event={eventForSeats}
         onClose={() => setEventForSeats(null)}
+        onSuccess={() => {
+          void loadEvents();
+        }}
+      />
+
+      <CreateEventDialog
+        open={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
         onSuccess={() => {
           void loadEvents();
         }}

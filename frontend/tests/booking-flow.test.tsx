@@ -109,6 +109,14 @@ describe('Ticket Booking Flow Tests (UI-036..UI-045)', () => {
     fireEvent.click(decBtn);
     fireEvent.click(screen.getByRole('button', { name: /book tickets/i }));
 
+    expect(await screen.findByRole('heading', { name: /review your booking/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /back to edit/i }));
+    expect(mockedPost).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /book tickets/i }));
+    expect(await screen.findByRole('heading', { name: /review your booking/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /confirm booking/i }));
+
     expect(await screen.findByText(/booking confirmed!/i)).toBeInTheDocument();
     expect(screen.getByText('1 seats available')).toBeInTheDocument();
   });
@@ -224,6 +232,7 @@ describe('Ticket Booking Flow Tests (UI-036..UI-045)', () => {
 
     renderEventDetails();
     fireEvent.click(await screen.findByRole('button', { name: /book tickets/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /confirm booking/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(

@@ -1,4 +1,4 @@
-import { BookingStatus } from '@prisma/client';
+import { BookingStatus, TicketStatus } from '@prisma/client';
 import { PaginationMeta } from '../events/events.types';
 
 export interface BookingSummaryDto {
@@ -16,9 +16,18 @@ export interface BookedEventSummaryDto {
   availableSeats: number;
 }
 
+export interface IssuedTicketDto {
+  id: string;
+  ticketNumber: string;
+  status: TicketStatus;
+  issuedAt: string;
+  qrToken: string;
+}
+
 export interface BookTicketsResult {
   booking: BookingSummaryDto;
   event: BookedEventSummaryDto;
+  issuedTickets: IssuedTicketDto[];
 }
 
 export interface MyBookingItemDto {

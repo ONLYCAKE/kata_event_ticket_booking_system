@@ -6,8 +6,15 @@ import {
   getCsrfCookieOptions,
 } from '../../config/jwt';
 import { AppError } from '../../shared/errors/AppError';
-import { loginUser, registerCustomer } from './auth.service';
-import { LoginInput, RegisterInput } from './auth.validation';
+import { broadcastAuthEvent } from '../../shared/realtime/auth-ws';
+import {
+  loginUser,
+  registerCustomer,
+  resendVerificationEmail,
+  updateCurrentUserProfile,
+  verifyEmail,
+} from './auth.service';
+import { LoginInput, RegisterInput, UpdateProfileInput } from './auth.validation';
 
 export async function registerHandler(
   req: Request,
@@ -43,7 +50,11 @@ export async function loginHandler(req: Request, res: Response, next: NextFuncti
   }
 }
 
-export function logoutHandler(_req: Request, res: Response): void {
+export function logoutHandler(req: Request, res: Response): void {
+  if (req.user?.id) {
+    broadcastAuthEvent(req.user.id, 'AUTH_LOGOUT');
+  }
+
   const authCookieOpts = getAuthCookieOptions();
   const csrfCookieOpts = getCsrfCookieOptions();
 
@@ -85,4 +96,65 @@ export function getCurrentUserHandler(req: Request, res: Response, next: NextFun
     message: 'User profile retrieved successfully',
     data: { user: req.user },
   });
+}
+
+export async function updateCurrentUserHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  if (!req.user) {
+    next(
+      new AppError({
+        statusCode: 401,
+        code: 'UNAUTHORIZED',
+        message: 'Authentication is required.',
+      })
+    );
+    return;
+  }
+
+  try {
+    const user = await updateCurrentUserProfile(req.user.id, req.body as UpdateProfileInput);
+    broadcastAuthEvent(user.id, 'AUTH_UPDATED');
+    res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      data: { user },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function verifyEmailHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { token } = req.body as { token: string };
+    const result = await verifyEmail(token);
+    res.status(200).json({
+      success: true,
+      message: result.message,
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function resendVerificationHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { email } = req.body as { email: string };
+    const result = await resendVerificationEmail(email);
+    res.status(200).json({
+      success: true,
+      message: result.message,
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
 }

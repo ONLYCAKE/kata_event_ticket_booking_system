@@ -9,7 +9,14 @@ import { Input } from '../../../components/ui/Input';
 import { useAuth } from '../../../context/auth-context';
 import { useToast } from '../../../context/toast-context';
 import { extractApiError } from '../../../services/api-client';
+import { resendVerification } from '../api/auth-api';
 import { loginFormSchema, LoginFormValues } from '../schemas/auth.schemas';
+
+const ADMIN_PERMISSIONS = ['events:create', 'events:update', 'events:delete', 'events:add_seats'];
+
+function getDefaultDestination(permissions: string[]): string {
+  return permissions.some((p) => ADMIN_PERMISSIONS.includes(p)) ? '/admin' : '/events';
+}
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -17,9 +24,12 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [apiError, setApiError] = useState<string | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [isResending, setIsResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
-  const from = (location.state as { from?: string } | null)?.from ?? '/events';
+  const explicitFrom = (location.state as { from?: string } | null)?.from;
 
   const {
     register,
@@ -30,22 +40,43 @@ export function LoginPage() {
   });
 
   if (user) {
-    return <Navigate to={from} replace />;
+    return <Navigate to={explicitFrom ?? getDefaultDestination(user.permissions)} replace />;
   }
 
   const onSubmit = async (values: LoginFormValues) => {
     setApiError(null);
+    setUnverifiedEmail(null);
+    setResendMessage(null);
     try {
-      await login(values);
+      const loggedInUser = await login(values);
       showToast({
         title: 'Welcome back',
         description: 'You are now signed in.',
         variant: 'success',
       });
-      navigate(from, { replace: true });
+      navigate(explicitFrom ?? getDefaultDestination(loggedInUser.permissions), {
+        replace: true,
+      });
     } catch (err) {
       const parsed = extractApiError(err);
       setApiError(parsed.message);
+      if (parsed.code === 'EMAIL_NOT_VERIFIED') {
+        setUnverifiedEmail(values.email);
+      }
+    }
+  };
+
+  const handleResend = async () => {
+    if (!unverifiedEmail) return;
+    setIsResending(true);
+    setResendMessage(null);
+    try {
+      const res = await resendVerification(unverifiedEmail);
+      setResendMessage(res.message);
+    } catch (err) {
+      setResendMessage(extractApiError(err).message);
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -60,9 +91,27 @@ export function LoginPage() {
         {apiError && (
           <div
             role="alert"
-            className="mt-4 rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
+            className="mt-4 space-y-2 rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
           >
-            {apiError}
+            <p>{apiError}</p>
+            {unverifiedEmail && (
+              <div className="pt-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  isLoading={isResending}
+                  onClick={handleResend}
+                >
+                  Resend Verification Email
+                </Button>
+                {resendMessage && (
+                  <p className="mt-2 text-xs text-primary-dark" role="status">
+                    {resendMessage}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         )}
 

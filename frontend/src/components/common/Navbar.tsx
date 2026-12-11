@@ -4,18 +4,28 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/auth-context';
 import { useToast } from '../../context/toast-context';
 import { Button } from '../ui/Button';
+import { ConfirmDialog } from './ConfirmDialog';
+import { ProfileMenu } from './ProfileMenu';
 
 export function Navbar() {
   const { user, logout, hasPermission } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const handleLogout = async () => {
-    await logout();
-    setMobileOpen(false);
-    showToast({ title: 'Logged out', description: 'You have been signed out.', variant: 'info' });
-    navigate('/');
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      setConfirmLogoutOpen(false);
+      setMobileOpen(false);
+      showToast({ title: 'Logged out', description: 'You have been signed out.', variant: 'info' });
+      navigate('/');
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -57,6 +67,11 @@ export function Navbar() {
               My Bookings
             </NavLink>
           )}
+          {user && hasPermission('tickets:read_own') && (
+            <NavLink to="/my-tickets" className={navLinkClass}>
+              My Tickets
+            </NavLink>
+          )}
           {canAccessAdmin && (
             <NavLink to="/admin" className={navLinkClass}>
               Admin Dashboard
@@ -66,16 +81,11 @@ export function Navbar() {
 
         <div className="hidden items-center gap-3 md:flex">
           {user ? (
-            <>
-              <div className="flex items-center gap-2 rounded-full border border-border bg-bg px-3 py-1.5 text-xs font-medium text-primary-dark">
-                <User className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                <span>{user.name}</span>
-              </div>
-              <Button variant="ghost" size="sm" onClick={handleLogout}>
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                Logout
-              </Button>
-            </>
+            <ProfileMenu
+              user={user}
+              profilePath="/profile"
+              onLogout={() => setConfirmLogoutOpen(true)}
+            />
           ) : (
             <>
               <Link to="/login">
@@ -124,6 +134,15 @@ export function Navbar() {
                 My Bookings
               </NavLink>
             )}
+            {user && hasPermission('tickets:read_own') && (
+              <NavLink
+                to="/my-tickets"
+                className={navLinkClass}
+                onClick={() => setMobileOpen(false)}
+              >
+                My Tickets
+              </NavLink>
+            )}
             {canAccessAdmin && (
               <NavLink to="/admin" className={navLinkClass} onClick={() => setMobileOpen(false)}>
                 Admin Dashboard
@@ -132,8 +151,22 @@ export function Navbar() {
             <div className="mt-2 border-t border-border pt-3">
               {user ? (
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-primary-dark">{user.name}</span>
-                  <Button variant="ghost" size="sm" onClick={handleLogout}>
+                  <Link
+                    to="/profile"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex items-center gap-2 text-sm font-medium text-primary-dark hover:text-primary"
+                  >
+                    <User className="h-4 w-4 text-primary" aria-hidden="true" />
+                    <span>{user.name}</span>
+                  </Link>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      setConfirmLogoutOpen(true);
+                    }}
+                  >
                     <LogOut className="h-4 w-4" aria-hidden="true" />
                     Logout
                   </Button>
@@ -156,6 +189,18 @@ export function Navbar() {
           </div>
         </nav>
       )}
+      <ConfirmDialog
+        open={confirmLogoutOpen}
+        onClose={() => {
+          if (!isLoggingOut) setConfirmLogoutOpen(false);
+        }}
+        onConfirm={() => void handleConfirmLogout()}
+        isLoading={isLoggingOut}
+        title="Are you sure you want to log out?"
+        description="You will need to sign in again to book tickets or manage your reservations."
+        confirmLabel="Confirm Logout"
+        cancelLabel="Stay Signed In"
+      />
     </header>
   );
 }

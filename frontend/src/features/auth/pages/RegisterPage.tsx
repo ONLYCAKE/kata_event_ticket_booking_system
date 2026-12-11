@@ -2,20 +2,23 @@ import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
 import { useAuth } from '../../../context/auth-context';
 import { useToast } from '../../../context/toast-context';
 import { extractApiError } from '../../../services/api-client';
+import { resendVerification } from '../api/auth-api';
 import { registerFormSchema, RegisterFormValues } from '../schemas/auth.schemas';
 
 export function RegisterPage() {
   const { user, register: registerAccount } = useAuth();
   const { showToast } = useToast();
-  const navigate = useNavigate();
   const [apiError, setApiError] = useState<string | null>(null);
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
+  const [isResending, setIsResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -39,17 +42,60 @@ export function RegisterPage() {
         email: values.email,
         password: values.password,
       });
+      setRegisteredEmail(values.email);
       showToast({
-        title: 'Account created',
-        description: 'Registration successful. Please sign in to continue.',
+        title: 'Verification email sent',
+        description: 'Please check your inbox to verify your account before signing in.',
         variant: 'success',
       });
-      navigate('/login');
     } catch (err) {
       const parsed = extractApiError(err);
       setApiError(parsed.message);
     }
   };
+
+  const handleResend = async () => {
+    if (!registeredEmail) return;
+    setIsResending(true);
+    setResendMessage(null);
+    try {
+      const res = await resendVerification(registeredEmail);
+      setResendMessage(res.message);
+    } catch (err) {
+      setResendMessage(extractApiError(err).message);
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  if (registeredEmail) {
+    return (
+      <section className="mx-auto max-w-md py-10">
+        <Card className="space-y-4 p-6 text-center sm:p-8">
+          <h1 className="text-2xl font-bold text-primary-dark">Verify your email</h1>
+          <p className="text-sm text-text-secondary">
+            We sent a verification link to <strong className="text-primary-dark">{registeredEmail}</strong>.
+            Please verify your email address before signing in.
+          </p>
+          {resendMessage && (
+            <p className="rounded-lg bg-primary-light/40 p-3 text-xs text-primary-dark" role="status">
+              {resendMessage}
+            </p>
+          )}
+          <div className="space-y-2 pt-2">
+            <Button type="button" variant="outline" className="w-full" isLoading={isResending} onClick={handleResend}>
+              Resend Verification Email
+            </Button>
+            <Link to="/login" className="block">
+              <Button type="button" className="w-full">
+                Go to Sign In
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      </section>
+    );
+  }
 
   return (
     <section className="mx-auto max-w-md py-10">

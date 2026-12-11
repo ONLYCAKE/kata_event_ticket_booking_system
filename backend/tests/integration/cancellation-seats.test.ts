@@ -65,6 +65,8 @@ describe('Phase 5 – My Bookings, Cancellation & Add Seats (CANCEL-001..036, SE
       ],
     });
 
+    await prisma.ticket.deleteMany();
+
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
@@ -110,6 +112,7 @@ describe('Phase 5 – My Bookings, Cancellation & Add Seats (CANCEL-001..036, SE
   });
 
   afterAll(async () => {
+    await prisma.ticket.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();

@@ -65,6 +65,8 @@ describe('Booking Engine Integration & Concurrency Tests (BOOK-001..BOOK-042)', 
       ],
     });
 
+    await prisma.ticket.deleteMany();
+
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
@@ -111,6 +113,7 @@ describe('Booking Engine Integration & Concurrency Tests (BOOK-001..BOOK-042)', 
   });
 
   afterAll(async () => {
+    await prisma.ticket.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();

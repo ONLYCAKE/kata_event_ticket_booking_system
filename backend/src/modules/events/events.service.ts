@@ -11,12 +11,25 @@ import {
   updateEventRecord,
 } from './events.repository';
 import {
+  CheckInWindowStatus,
   CreateEventInput,
   EventDto,
   EventSearchFilters,
   PaginatedEventsResult,
   UpdateEventInput,
 } from './events.types';
+
+export function computeCheckInStatus(
+  checkInOpensAt: Date | null,
+  checkInClosesAt: Date | null,
+  now: Date = new Date()
+): CheckInWindowStatus {
+  if (!checkInOpensAt || !checkInClosesAt) return 'NOT_CONFIGURED';
+  const nowMs = now.getTime();
+  if (nowMs < checkInOpensAt.getTime()) return 'NOT_YET_OPEN';
+  if (nowMs > checkInClosesAt.getTime()) return 'CLOSED';
+  return 'OPEN';
+}
 
 function toEventDto(event: Event): EventDto {
   return {
@@ -26,6 +39,9 @@ function toEventDto(event: Event): EventDto {
     venue: event.venue,
     category: event.category,
     startsAt: event.startsAt.toISOString(),
+    checkInOpensAt: event.checkInOpensAt ? event.checkInOpensAt.toISOString() : null,
+    checkInClosesAt: event.checkInClosesAt ? event.checkInClosesAt.toISOString() : null,
+    checkInStatus: computeCheckInStatus(event.checkInOpensAt, event.checkInClosesAt),
     ticketPrice: event.ticketPrice.toFixed(2),
     availableSeats: event.availableSeats,
   };

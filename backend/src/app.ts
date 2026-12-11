@@ -7,6 +7,8 @@ import { errorHandler } from './middleware/error-handler';
 import authRouter from './modules/auth/auth.routes';
 import bookingsRouter from './modules/bookings/bookings.routes';
 import eventsRouter from './modules/events/events.routes';
+import customersRouter from './modules/customers/customers.routes';
+import ticketsRouter from './modules/tickets/tickets.routes';
 
 const app = express();
 
@@ -32,6 +34,8 @@ app.get('/api/health', (_req: Request, res: Response) => {
 
 app.use('/api/auth', authRouter);
 app.use('/api/events', eventsRouter);
+app.use('/api/tickets', ticketsRouter);
+app.use('/api/admin/customers', customersRouter);
 app.use('/api', bookingsRouter);
 
 app.use(errorHandler);

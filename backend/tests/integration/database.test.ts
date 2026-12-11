@@ -9,6 +9,8 @@ describe('PostgreSQL Database Schema & Integrity Constraints (DB-001..DB-016)', 
   beforeAll(async () => {
     await prisma.$connect();
 
+    await prisma.ticket.deleteMany();
+
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
@@ -23,12 +25,14 @@ describe('PostgreSQL Database Schema & Integrity Constraints (DB-001..DB-016)', 
   });
 
   afterEach(async () => {
+    await prisma.ticket.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
   });
 
   afterAll(async () => {
+    await prisma.ticket.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
