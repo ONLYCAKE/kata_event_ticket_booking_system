@@ -1,1 +1,48 @@
 @import 'tailwindcss';
+
+:root {
+  --color-midnight-navy: #17172b;
+  --color-midnight-surface: #20203a;
+  --color-electric-violet: #6c5ce7;
+  --color-electric-violet-hover: #5b4bd6;
+  --color-warm-white: #f8f8fc;
+  --color-coral-accent: #ff8a5b;
+  --radius-card: 1rem;
+  --radius-control: 0.625rem;
+  --transition-fast: 180ms;
+}
+
+body {
+  font-family:
+    'Inter',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  background-color: var(--color-midnight-navy);
+  color: var(--color-warm-white);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--color-coral-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
