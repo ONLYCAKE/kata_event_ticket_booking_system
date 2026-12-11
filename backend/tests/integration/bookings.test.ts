@@ -389,4 +389,3 @@ describe('Booking Engine Integration & Concurrency Tests (BOOK-001..BOOK-042)', 
     });
   });
 });
-
