@@ -23,6 +23,13 @@ export function Navbar() {
       isActive ? 'text-[#FF8A5B]' : 'text-[#F8F8FC]/80 hover:text-[#F8F8FC]'
     }`;
 
+  const canAccessAdmin =
+    Boolean(user) &&
+    (hasPermission('events:create') ||
+      hasPermission('events:update') ||
+      hasPermission('events:delete') ||
+      hasPermission('events:add_seats'));
+
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#17172B]/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
@@ -46,6 +53,11 @@ export function Navbar() {
           {user && hasPermission('bookings:read_own') && (
             <NavLink to="/my-bookings" className={navLinkClass}>
               My Bookings
+            </NavLink>
+          )}
+          {canAccessAdmin && (
+            <NavLink to="/admin" className={navLinkClass}>
+              Admin Dashboard
             </NavLink>
           )}
         </nav>
@@ -108,6 +120,11 @@ export function Navbar() {
                 onClick={() => setMobileOpen(false)}
               >
                 My Bookings
+              </NavLink>
+            )}
+            {canAccessAdmin && (
+              <NavLink to="/admin" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                Admin Dashboard
               </NavLink>
             )}
             <div className="mt-2 border-t border-white/10 pt-3">
