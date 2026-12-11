@@ -132,6 +132,24 @@ Jest loads `backend/.env.test` via `tests/setupEnv.ts` and refuses to run if `DA
 - `EVENT_NOT_FOUND` (`404`), `EVENT_ALREADY_STARTED` (`409`), `INSUFFICIENT_SEATS` (`409`), `VALIDATION_ERROR` (`422`).
 - Run booking & concurrency tests: `cd backend && npm test -- tests/integration/bookings.test.ts`
 
+## Cancellation & Seat Management (Phase 5)
+
+### Endpoints
+- `GET /api/bookings/me` — Protected (`authenticate`, `requirePermission('bookings:read_own')`). Returns only the authenticated user's bookings (newest first, paginated, optional `status` filter) with event details. Never accepts a `userId` query parameter to read another user's bookings.
+- `POST /api/bookings/:id/cancel` — Protected (`authenticate`, `verifyCsrf`, `requirePermission('bookings:cancel_own')`). Cancels a `CONFIRMED` booking owned by the authenticated user before `startsAt` and atomically restores `availableSeats`.
+- `POST /api/events/:id/add-seats` — Protected (`authenticate`, `verifyCsrf`, `requirePermission('events:add_seats')`, `ADMIN` only). Atomically increments `availableSeats` via `{ increment: seats }`.
+
+### Why Cancelled Bookings Are Retained (Not Deleted)
+- Marking `status = CANCELLED` and setting `cancelledAt` preserves financial history (`totalPrice`, `tickets`, `bookedAt`) for auditing and customer booking history, and prevents duplicate seat restoration.
+
+### Cancellation Transaction & Concurrency Strategy
+1. `lockEventForBookingTx` acquires a row-level `FOR UPDATE` lock on the associated `Event` row first (`Event → Booking` lock order, matching Phase 4's booking lock order to prevent deadlocks).
+2. Inside the same `prisma.$transaction`, ownership (`BOOKING_NOT_OWNED`), status (`BOOKING_ALREADY_CANCELLED`), and start time (`EVENT_ALREADY_STARTED`) are verified.
+3. A conditional update (`WHERE id = $1 AND status = 'CONFIRMED'`) ensures only one concurrent cancellation can transition the booking to `CANCELLED`, followed by atomic seat restoration (`availableSeats + tickets`). If seat restoration fails, PostgreSQL rolls back the booking status to `CONFIRMED`.
+
+### Tests
+- Run Phase 5 tests: `cd backend && npm test -- tests/integration/cancellation-seats.test.ts`
+
 ## Getting Started
 
 ### Backend
