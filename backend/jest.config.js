@@ -9,3 +9,4 @@ module.exports = {
   coverageDirectory: 'coverage',
   clearMocks: true,
 };
+
