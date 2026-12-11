@@ -6,7 +6,7 @@ import { LoadingState } from '../../../components/common/LoadingState';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
-import { useAuth } from '../../../context/AuthContext';
+import { useAuth } from '../../../context/auth-context';
 import { formatCurrency } from '../../../lib/money';
 import { formatUtcDateTime } from '../../../lib/utils';
 import { extractApiError } from '../../../services/api-client';
@@ -134,4 +134,3 @@ export function AdminDashboardPage() {
     </div>
   );
 }
-

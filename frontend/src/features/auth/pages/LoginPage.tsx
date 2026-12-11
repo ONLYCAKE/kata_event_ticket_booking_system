@@ -5,8 +5,8 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
-import { useAuth } from '../../../context/AuthContext';
-import { useToast } from '../../../context/ToastContext';
+import { useAuth } from '../../../context/auth-context';
+import { useToast } from '../../../context/toast-context';
 import { extractApiError } from '../../../services/api-client';
 import { loginFormSchema, LoginFormValues } from '../schemas/auth.schemas';
 

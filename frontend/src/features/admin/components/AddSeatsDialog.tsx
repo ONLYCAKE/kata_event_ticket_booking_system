@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
 import { Input } from '../../../components/ui/Input';
-import { useToast } from '../../../context/ToastContext';
+import { useToast } from '../../../context/toast-context';
 import { extractApiError } from '../../../services/api-client';
 import { EventItem } from '../../../types/api.types';
 import { addAdminEventSeats } from '../api/admin-events-api';
@@ -95,4 +95,3 @@ export function AddSeatsDialog({ event, onClose, onSuccess }: AddSeatsDialogProp
     </Dialog>
   );
 }
-

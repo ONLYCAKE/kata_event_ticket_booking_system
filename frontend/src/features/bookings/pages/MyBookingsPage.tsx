@@ -9,7 +9,7 @@ import { Pagination } from '../../../components/common/Pagination';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
-import { useToast } from '../../../context/ToastContext';
+import { useToast } from '../../../context/toast-context';
 import { formatCurrency } from '../../../lib/money';
 import { formatUtcDateTime } from '../../../lib/utils';
 import { extractApiError } from '../../../services/api-client';

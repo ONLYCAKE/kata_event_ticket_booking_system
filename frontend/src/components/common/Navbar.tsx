@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { LogOut, Menu, Ticket, User, X } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/auth-context';
+import { useToast } from '../../context/toast-context';
 import { Button } from '../ui/Button';
 
 export function Navbar() {

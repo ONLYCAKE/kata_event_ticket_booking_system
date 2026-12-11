@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorState } from '../../../components/common/ErrorState';
 import { LoadingState } from '../../../components/common/LoadingState';
-import { useToast } from '../../../context/ToastContext';
+import { useToast } from '../../../context/toast-context';
 import { extractApiError } from '../../../services/api-client';
 import { EventItem } from '../../../types/api.types';
 import { fetchEventById } from '../../events/api/events-api';
@@ -138,4 +138,3 @@ export function EditEventPage() {
     </div>
   );
 }
-

@@ -54,4 +54,3 @@ export function splitIsoToDateAndTime(isoString: string): { eventDate: string; e
     eventTime: `${hours}:${minutes}`,
   };
 }
-

@@ -52,4 +52,3 @@ export async function addAdminEventSeats(
   >(`/events/${eventId}/add-seats`, { seats });
   return response.data.data.event;
 }
-

@@ -6,7 +6,8 @@ import { LoadingState } from '../src/components/common/LoadingState';
 import { Button } from '../src/components/ui/Button';
 import { Dialog } from '../src/components/ui/Dialog';
 import { Input } from '../src/components/ui/Input';
-import { ToastProvider, useToast } from '../src/context/ToastContext';
+import { ToastProvider } from '../src/context/ToastContext';
+import { useToast } from '../src/context/toast-context';
 
 function ToastTrigger() {
   const { showToast } = useToast();

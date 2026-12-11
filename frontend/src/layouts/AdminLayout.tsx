@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
-import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/auth-context';
+import { useToast } from '../context/toast-context';
 
 export function AdminLayout() {
   const { user, hasPermission, logout } = useAuth();

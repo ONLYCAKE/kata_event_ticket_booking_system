@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useToast } from '../../../context/ToastContext';
+import { useToast } from '../../../context/toast-context';
 import { extractApiError } from '../../../services/api-client';
 import { createAdminEvent } from '../api/admin-events-api';
 import { EventForm } from '../components/EventForm';
@@ -66,4 +66,3 @@ export function CreateEventPage() {
     </div>
   );
 }
-
