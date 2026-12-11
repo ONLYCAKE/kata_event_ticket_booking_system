@@ -1,11 +1,17 @@
+import { BookingStatus } from '@prisma/client';
 import { AppError } from '../../shared/errors/AppError';
 import { prisma } from '../../shared/prisma';
 import {
   createBookingRecord,
   decrementEventSeatsIfAvailable,
+  findBookingByIdTx,
   findEventForBookingTx,
+  findUserBookings,
+  lockEventForBookingTx,
+  markBookingCancelledIfConfirmedTx,
+  restoreEventSeatsTx,
 } from './bookings.repository';
-import { BookTicketsResult } from './bookings.types';
+import { BookTicketsResult, CancelBookingResult, MyBookingsResult } from './bookings.types';
 
 export async function bookEventTickets(params: {
   userId: string;
@@ -92,3 +98,112 @@ export async function bookEventTickets(params: {
   }
 }
 
+export async function getMyBookings(params: {
+  userId: string;
+  page: number;
+  limit: number;
+  status?: BookingStatus;
+}): Promise<MyBookingsResult> {
+  const { bookings, total } = await findUserBookings(params);
+
+  return {
+    bookings: bookings.map((b) => ({
+      id: b.id,
+      event: {
+        id: b.event.id,
+        eventCode: b.event.eventCode,
+        name: b.event.name,
+        venue: b.event.venue,
+        startsAt: b.event.startsAt.toISOString(),
+      },
+      tickets: b.tickets,
+      totalPrice: b.totalPrice.toFixed(2),
+      status: b.status,
+      bookedAt: b.bookedAt.toISOString(),
+      cancelledAt: b.cancelledAt ? b.cancelledAt.toISOString() : null,
+    })),
+    meta: {
+      page: params.page,
+      limit: params.limit,
+      total,
+      totalPages: total === 0 ? 0 : Math.ceil(total / params.limit),
+    },
+  };
+}
+
+export async function cancelBooking(params: {
+  userId: string;
+  bookingId: string;
+}): Promise<CancelBookingResult> {
+  const now = new Date();
+
+  return prisma.$transaction(async (tx) => {
+    // Acquire Event row lock first (Event -> Booking) to prevent deadlocks with concurrent bookings
+    const lockedEvent = await lockEventForBookingTx(tx, params.bookingId);
+    const booking = await findBookingByIdTx(tx, params.bookingId);
+
+    if (!booking || !lockedEvent) {
+      throw new AppError({
+        statusCode: 404,
+        code: 'BOOKING_NOT_FOUND',
+        message: 'The requested booking was not found.',
+      });
+    }
+
+    if (booking.userId !== params.userId) {
+      throw new AppError({
+        statusCode: 403,
+        code: 'BOOKING_NOT_OWNED',
+        message: 'You do not have permission to cancel this booking.',
+      });
+    }
+
+    if (booking.status === BookingStatus.CANCELLED) {
+      throw new AppError({
+        statusCode: 409,
+        code: 'BOOKING_ALREADY_CANCELLED',
+        message: 'This booking has already been cancelled.',
+      });
+    }
+
+    if (booking.status !== BookingStatus.CONFIRMED) {
+      throw new AppError({
+        statusCode: 409,
+        code: 'BOOKING_NOT_CONFIRMED',
+        message: 'Only confirmed bookings can be cancelled.',
+      });
+    }
+
+    if (lockedEvent.startsAt.getTime() <= now.getTime()) {
+      throw new AppError({
+        statusCode: 409,
+        code: 'EVENT_ALREADY_STARTED',
+        message: 'Bookings cannot be cancelled after the event has started.',
+      });
+    }
+
+    const updatedCount = await markBookingCancelledIfConfirmedTx(tx, booking.id, now);
+    if (updatedCount !== 1) {
+      throw new AppError({
+        statusCode: 409,
+        code: 'BOOKING_ALREADY_CANCELLED',
+        message: 'This booking has already been cancelled.',
+      });
+    }
+
+    const updatedEvent = await restoreEventSeatsTx(tx, lockedEvent.id, booking.tickets);
+
+    return {
+      booking: {
+        id: booking.id,
+        status: BookingStatus.CANCELLED,
+        cancelledAt: now.toISOString(),
+      },
+      event: {
+        id: updatedEvent.id,
+        name: updatedEvent.name,
+        availableSeats: updatedEvent.availableSeats,
+      },
+    };
+  });
+}

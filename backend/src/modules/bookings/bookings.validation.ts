@@ -1,3 +1,4 @@
+import { BookingStatus } from '@prisma/client';
 import { z } from 'zod';
 
 export const bookTicketsSchema = z
@@ -13,5 +14,15 @@ export const bookTicketsSchema = z
   })
   .strict();
 
-export type BookTicketsInput = z.infer<typeof bookTicketsSchema>;
+export const bookingIdParamSchema = z.object({
+  id: z.string().uuid('Booking ID must be a valid UUID'),
+});
 
+export const myBookingsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+  status: z.nativeEnum(BookingStatus).optional(),
+});
+
+export type BookTicketsInput = z.infer<typeof bookTicketsSchema>;
+export type MyBookingsQuery = z.infer<typeof myBookingsQuerySchema>;
