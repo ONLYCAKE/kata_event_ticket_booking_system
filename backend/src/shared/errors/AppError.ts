@@ -24,4 +24,3 @@ export class AppError extends Error {
     this.requiredPermission = options.requiredPermission;
   }
 }
-

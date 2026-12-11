@@ -19,4 +19,3 @@ authRouter.post('/logout', authenticate, verifyCsrf, logoutHandler);
 authRouter.get('/me', authenticate, getCurrentUserHandler);
 
 export default authRouter;
-

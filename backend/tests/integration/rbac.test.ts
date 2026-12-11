@@ -215,4 +215,3 @@ describe('RBAC & Ownership Integration Tests (RBAC-001..RBAC-010)', () => {
     expect(adminAccessingOtherRes.body.error.code).toBe('FORBIDDEN');
   });
 });
-

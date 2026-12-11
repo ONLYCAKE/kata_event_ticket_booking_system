@@ -34,4 +34,3 @@ export function requirePermission(required: string | string[]) {
     next();
   };
 }
-

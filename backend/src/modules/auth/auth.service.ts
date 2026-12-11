@@ -123,4 +123,3 @@ export async function loginUser(input: LoginInput): Promise<LoginResult> {
     csrfToken,
   };
 }
-

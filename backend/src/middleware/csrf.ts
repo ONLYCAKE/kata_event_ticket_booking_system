@@ -47,4 +47,3 @@ export function verifyCsrf(req: Request, _res: Response, next: NextFunction): vo
 
   next();
 }
-
