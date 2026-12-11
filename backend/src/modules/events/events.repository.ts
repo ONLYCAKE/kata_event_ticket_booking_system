@@ -109,3 +109,17 @@ export async function updateEventRecord(id: string, data: UpdateEventInput): Pro
 export async function deleteEventRecord(id: string): Promise<void> {
   await prisma.event.delete({ where: { id } });
 }
+
+export async function incrementEventSeatsRecord(id: string, seats: number) {
+  return prisma.event.update({
+    where: { id },
+    data: {
+      availableSeats: { increment: seats },
+    },
+    select: {
+      id: true,
+      name: true,
+      availableSeats: true,
+    },
+  });
+}

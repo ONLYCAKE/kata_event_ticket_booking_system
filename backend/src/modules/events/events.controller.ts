@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import {
+  addSeatsToEvent,
   createEvent,
   deleteEvent,
   getEventById,
@@ -8,6 +9,7 @@ import {
   updateEvent,
 } from './events.service';
 import { CreateEventInput, EventSearchFilters, UpdateEventInput } from './events.types';
+import { AddSeatsInput } from './events.validation';
 
 export async function createEventHandler(
   req: Request,
@@ -117,6 +119,25 @@ export async function deleteEventHandler(
       success: true,
       message: 'Event deleted successfully',
       data: null,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function addSeatsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { id } = res.locals.validatedParams as { id: string };
+    const { seats } = req.body as AddSeatsInput;
+    const event = await addSeatsToEvent(id, seats);
+    res.status(200).json({
+      success: true,
+      message: 'Seats added successfully.',
+      data: { event },
     });
   } catch (err) {
     next(err);

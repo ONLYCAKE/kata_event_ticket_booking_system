@@ -4,6 +4,7 @@ import { verifyCsrf } from '../../middleware/csrf';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validate';
 import { requirePermission } from '../rbac/rbac.middleware';
 import {
+  addSeatsHandler,
   createEventHandler,
   deleteEventHandler,
   getEventByIdHandler,
@@ -12,6 +13,7 @@ import {
   updateEventHandler,
 } from './events.controller';
 import {
+  addSeatsSchema,
   createEventSchema,
   eventIdParamSchema,
   searchEventsQuerySchema,
@@ -53,6 +55,16 @@ eventsRouter.delete(
   requirePermission('events:delete'),
   validateParams(eventIdParamSchema),
   deleteEventHandler
+);
+
+eventsRouter.post(
+  '/:id/add-seats',
+  authenticate,
+  verifyCsrf,
+  requirePermission('events:add_seats'),
+  validateParams(eventIdParamSchema),
+  validateBody(addSeatsSchema),
+  addSeatsHandler
 );
 
 export default eventsRouter;

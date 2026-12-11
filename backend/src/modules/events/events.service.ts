@@ -6,6 +6,7 @@ import {
   deleteEventRecord,
   findEventById,
   findUpcomingEventRecords,
+  incrementEventSeatsRecord,
   searchEventRecords,
   updateEventRecord,
 } from './events.repository';
@@ -155,4 +156,22 @@ export async function deleteEvent(id: string): Promise<void> {
   }
 
   await deleteEventRecord(id);
+}
+
+export async function addSeatsToEvent(
+  id: string,
+  seats: number
+): Promise<{ id: string; name: string; availableSeats: number }> {
+  try {
+    return await incrementEventSeatsRecord(id, seats);
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
+      throw new AppError({
+        statusCode: 404,
+        code: 'EVENT_NOT_FOUND',
+        message: 'The requested event was not found.',
+      });
+    }
+    throw err;
+  }
 }

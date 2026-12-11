@@ -113,3 +113,18 @@ export const searchEventsQuerySchema = paginationBaseSchema
       path: ['minPrice'],
     }
   );
+
+export const addSeatsSchema = z
+  .object({
+    seats: z
+      .number({
+        required_error: 'Seat count is required',
+        invalid_type_error: 'Seat count must be a positive integer',
+      })
+      .int('Seat count must be a positive integer')
+      .min(1, 'Seat count must be at least 1')
+      .max(100000, 'Seat count exceeds maximum allowed per operation'),
+  })
+  .strict();
+
+export type AddSeatsInput = z.infer<typeof addSeatsSchema>;
