@@ -175,6 +175,7 @@ cd frontend
 npm install
 npm run dev       # http://localhost:5173
 npm test          # Vitest + React Testing Library
+npm run test:e2e  # Playwright full-stack E2E against live backend + event_booking_test
 npm run typecheck
 npm run lint
 npm run build
@@ -200,4 +201,8 @@ npm run dev
 
 ## My AI Usage
 
-*To be documented progressively as AI-assisted development proceeds, alongside preserved conversation exports in `prompts/`.*
+- **AI Tools Used:** Antigravity (AI coding assistant) for phase-by-phase architecture alignment, Red-Green-Refactor TDD implementation, PostgreSQL/Prisma schema & transaction design, React + TypeScript UI implementation, and Playwright E2E automation.
+- **How Generated Code & Tests Were Reviewed:** Every Prisma migration SQL, transaction boundary (`Event → Booking` lock ordering), RBAC middleware, Zod schema, and test suite was inspected and executed against real PostgreSQL (`event_booking_test`), Vitest, ESLint, TypeScript (`tsc`), Vite production build, and Chromium Playwright E2E runs.
+- **Manual / Verified Adjustments:** Configured local PostgreSQL credentials in untracked `.env` / `.env.test` files, resolved Vite `ImportMeta.env` typing, split React Context hooks for Fast Refresh, and added route-level lazy loading to reduce the main bundle from `509.03 kB` to `375.70 kB`.
+- **Reflection:** Enforcing strict TDD (verifying RED failures before GREEN implementations) and real-database concurrency tests caught real edge cases (lock ordering, strict-mode UI locators, and lazy-route timing) early without compromising code quality.
+- **Conversation Exports:** Original AI conversation exports are preserved in `prompts/`.
