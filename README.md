@@ -99,6 +99,22 @@ Jest loads `backend/.env.test` via `tests/setupEnv.ts` and refuses to run if `DA
 - **Dynamic RBAC:** `requirePermission(key)` checks the DB-loaded `req.user.permissions` and returns `403 FORBIDDEN` with `error.requiredPermission` metadata when missing.
 - **Rate Limiting & CSRF:** `authRateLimiter` protects `/register` and `/login`; `verifyCsrf` enforces double-submit `X-CSRF-Token` validation on cookie-authenticated state-changing requests.
 
+## Event Management APIs (Phase 3)
+
+### Endpoints & Access Policy
+- `GET /api/events` — **Public** upcoming event listing (`startsAt > now` in UTC, sorted `startsAt ASC`, paginated via `page`, `limit`, `sortBy`, `sortOrder`).
+- `GET /api/events/search` — **Public** database-level search & filtering (`name`, `venue`, `category`, `startDate`, `endDate`, `minPrice`, `maxPrice`, `page`, `limit`). Name and venue searches are case-insensitive.
+- `GET /api/events/:id` — **Public** supporting endpoint for retrieving single event details by UUID.
+- `POST /api/events` — Protected (`authenticate`, `verifyCsrf`, `requirePermission('events:create')`). Returns `201 Created`.
+- `PUT /api/events/:id` — Protected (`authenticate`, `verifyCsrf`, `requirePermission('events:update')`). Full-update `PUT` semantics; rejects direct `availableSeats` changes when bookings already exist (`409 CONFLICT`).
+- `DELETE /api/events/:id` — Protected (`authenticate`, `verifyCsrf`, `requirePermission('events:delete')`). Blocks deletion when booking history exists (`409 EVENT_HAS_BOOKINGS`).
+
+*(Discrepancy Note: The original assessment groups event routes under "Events (Protected)", whereas the approved API Contract specifies public access for `GET /api/events` and `GET /api/events/search` while keeping `events:read` and `events:search` in RBAC.)*
+
+### Error Codes & Tests
+- `EVENT_CODE_ALREADY_EXISTS` (`409`), `EVENT_NOT_FOUND` (`404`), `EVENT_HAS_BOOKINGS` (`409`), `VALIDATION_ERROR` (`422`).
+- Run event tests: `cd backend && npm test -- tests/integration/events.test.ts`
+
 ## Getting Started
 
 ### Backend
