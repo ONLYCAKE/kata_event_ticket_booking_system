@@ -82,6 +82,23 @@ Jest loads `backend/.env.test` via `tests/setupEnv.ts` and refuses to run if `DA
 - **Historical Data Protection:** `onDelete: Restrict` on `Booking -> User`, `Booking -> Event`, and `User -> Role` preserves booking history.
 - **Deviation from Document 03:** Added `updatedAt` to `Permission` in `schema.prisma` to align with Phase 1 model specifications.
 
+## Authentication & Authorization (Phase 2)
+
+### Endpoints
+- `POST /api/auth/register` — Public customer registration (`CUSTOMER` role assigned by backend; ignores/strips `role` and `roleId`).
+- `POST /api/auth/login` — Authenticates email/password via bcrypt, issues JWT in `HttpOnly` cookie (`access_token`) + readable `csrf_token` cookie, returns user profile & live DB permissions.
+- `POST /api/auth/logout` — Requires authentication + `X-CSRF-Token` header; clears `access_token` and `csrf_token` cookies (stateless JWTs expire naturally per `JWT_EXPIRES_IN`).
+- `GET /api/auth/me` — Requires authentication; returns current user profile, role, and effective permissions loaded from PostgreSQL.
+
+*(Note: `POST /api/auth/logout` is included alongside `/api/auth/register`, `/api/auth/login`, and `/api/auth/me` for complete session lifecycle management.)*
+
+### Security & RBAC Architecture
+- **Environment Variables:** `JWT_SECRET` (minimum 16 characters, required at startup), `JWT_EXPIRES_IN` (default `1d`).
+- **Password Policy:** 8–72 characters with at least 1 uppercase letter, 1 lowercase letter, and 1 number; hashed with bcrypt (12 salt rounds).
+- **Middleware Flow:** `authenticate` verifies the `access_token` cookie JWT (`sub`, `jti`), loads `User -> Role -> RolePermission -> Permission` from PostgreSQL, and fails closed with `401 UNAUTHORIZED` if missing, invalid, expired, or user deleted.
+- **Dynamic RBAC:** `requirePermission(key)` checks the DB-loaded `req.user.permissions` and returns `403 FORBIDDEN` with `error.requiredPermission` metadata when missing.
+- **Rate Limiting & CSRF:** `authRateLimiter` protects `/register` and `/login`; `verifyCsrf` enforces double-submit `X-CSRF-Token` validation on cookie-authenticated state-changing requests.
+
 ## Getting Started
 
 ### Backend
