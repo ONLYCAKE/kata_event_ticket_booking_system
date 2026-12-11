@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Eye, EyeOff } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
@@ -15,6 +16,8 @@ export function RegisterPage() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [apiError, setApiError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const {
     register,
@@ -49,17 +52,17 @@ export function RegisterPage() {
   };
 
   return (
-    <section className="mx-auto max-w-md py-8">
+    <section className="mx-auto max-w-md py-10">
       <Card className="p-6 sm:p-8">
-        <h1 className="text-2xl font-bold text-[#F8F8FC]">Create a customer account</h1>
-        <p className="mt-1.5 text-sm text-[#F8F8FC]/70">
+        <h1 className="text-2xl font-bold text-primary-dark">Create a customer account</h1>
+        <p className="mt-1.5 text-sm text-text-secondary">
           Register to discover and book tickets for upcoming events.
         </p>
 
         {apiError && (
           <div
             role="alert"
-            className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+            className="mt-4 rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
           >
             {apiError}
           </div>
@@ -84,32 +87,64 @@ export function RegisterPage() {
             {...register('email')}
           />
 
-          <Input
-            label="Password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="At least 8 chars, upper, lower & number"
-            error={errors.password?.message}
-            {...register('password')}
-          />
+          <div className="relative">
+            <Input
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              placeholder="At least 8 chars, upper, lower & number"
+              className="pr-10"
+              error={errors.password?.message}
+              {...register('password')}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label="Toggle visibility"
+              aria-pressed={showPassword}
+              className="absolute right-2.5 top-[34px] rounded p-1 text-text-secondary transition-colors hover:text-primary-dark"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
 
-          <Input
-            label="Confirm password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="Re-enter your password"
-            error={errors.confirmPassword?.message}
-            {...register('confirmPassword')}
-          />
+          <div className="relative">
+            <Input
+              label="Confirm password"
+              type={showConfirmPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              placeholder="Re-enter your password"
+              className="pr-10"
+              error={errors.confirmPassword?.message}
+              {...register('confirmPassword')}
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword((prev) => !prev)}
+              aria-label="Toggle confirmation visibility"
+              aria-pressed={showConfirmPassword}
+              className="absolute right-2.5 top-[34px] rounded p-1 text-text-secondary transition-colors hover:text-primary-dark"
+            >
+              {showConfirmPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
 
           <Button type="submit" variant="primary" className="w-full" isLoading={isSubmitting}>
             Create Account
           </Button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-[#F8F8FC]/70">
+        <p className="mt-5 text-center text-sm text-text-secondary">
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-[#FF8A5B] hover:underline">
+          <Link to="/login" className="font-semibold text-primary hover:underline">
             Sign in
           </Link>
         </p>

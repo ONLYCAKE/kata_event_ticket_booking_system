@@ -75,7 +75,7 @@ export function EventDetailsPage() {
       <div className="space-y-4">
         <Link
           to="/events"
-          className="inline-flex items-center gap-1.5 text-sm text-[#F8F8FC]/75 hover:text-[#F8F8FC]"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-text-secondary transition-colors hover:text-primary-dark"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Events
@@ -147,48 +147,57 @@ export function EventDetailsPage() {
     <div className="space-y-6">
       <Link
         to="/events"
-        className="inline-flex items-center gap-1.5 text-sm text-[#F8F8FC]/75 hover:text-[#F8F8FC]"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-text-secondary transition-colors hover:text-primary-dark"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back to Events
       </Link>
 
       <div className="grid gap-8 lg:grid-cols-3">
-        <Card className="p-6 sm:p-8 lg:col-span-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <Badge variant="violet">{event.category}</Badge>
-            <Badge>{event.eventCode}</Badge>
+        <Card className="overflow-hidden lg:col-span-2">
+          <div className="bg-primary-dark px-6 py-8 text-white sm:px-8">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Badge variant="gold">{event.category}</Badge>
+              <Badge className="border-white/25 bg-white/10 text-white">{event.eventCode}</Badge>
+            </div>
+            <h1 className="mt-4 text-3xl font-extrabold text-white sm:text-4xl">{event.name}</h1>
           </div>
 
-          <h1 className="mt-4 text-3xl font-extrabold text-[#F8F8FC]">{event.name}</h1>
-
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-white/10 bg-[#17172B]/60 p-4">
-              <span className="text-xs text-[#F8F8FC]/55">Venue</span>
-              <p className="mt-1 flex items-center gap-2 font-medium text-[#F8F8FC]">
-                <MapPin className="h-4 w-4 text-[#FF8A5B]" aria-hidden="true" />
+          <div className="grid gap-4 p-6 sm:grid-cols-2 sm:p-8">
+            <div className="rounded-lg border border-border bg-bg p-4">
+              <span className="text-xs font-medium uppercase tracking-wide text-text-secondary">
+                Venue
+              </span>
+              <p className="mt-1.5 flex items-center gap-2 font-medium text-primary-dark">
+                <MapPin className="h-4 w-4 text-accent" aria-hidden="true" />
                 {event.venue}
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#17172B]/60 p-4">
-              <span className="text-xs text-[#F8F8FC]/55">Date &amp; Time</span>
-              <p className="mt-1 flex items-center gap-2 font-medium text-[#F8F8FC]">
-                <Calendar className="h-4 w-4 text-[#6C5CE7]" aria-hidden="true" />
+            <div className="rounded-lg border border-border bg-bg p-4">
+              <span className="text-xs font-medium uppercase tracking-wide text-text-secondary">
+                Date &amp; Time
+              </span>
+              <p className="mt-1.5 flex items-center gap-2 font-medium text-primary-dark">
+                <Calendar className="h-4 w-4 text-primary" aria-hidden="true" />
                 {formatUtcDateTime(event.startsAt)}
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#17172B]/60 p-4">
-              <span className="text-xs text-[#F8F8FC]/55">Ticket Price</span>
-              <p className="mt-1 text-xl font-bold text-[#F8F8FC]">
+            <div className="rounded-lg border border-border bg-bg p-4">
+              <span className="text-xs font-medium uppercase tracking-wide text-text-secondary">
+                Ticket Price
+              </span>
+              <p className="mt-1.5 text-xl font-bold text-primary-dark">
                 {formatCurrency(event.ticketPrice)}
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#17172B]/60 p-4">
-              <span className="text-xs text-[#F8F8FC]/55">Availability</span>
-              <p className="mt-1 flex items-center gap-2 font-medium text-[#F8F8FC]">
-                <Users className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+            <div className="rounded-lg border border-border bg-bg p-4">
+              <span className="text-xs font-medium uppercase tracking-wide text-text-secondary">
+                Availability
+              </span>
+              <p className="mt-1.5 flex items-center gap-2 font-medium text-primary-dark">
+                <Users className="h-4 w-4 text-success" aria-hidden="true" />
                 {isSoldOut ? (
-                  <span className="text-rose-400">Sold Out</span>
+                  <span className="font-semibold text-error">Sold Out</span>
                 ) : (
                   `${event.availableSeats} seats available`
                 )}
@@ -198,27 +207,27 @@ export function EventDetailsPage() {
         </Card>
 
         <Card className="h-fit p-6">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-[#F8F8FC]">
-            <Ticket className="h-5 w-5 text-[#FF8A5B]" aria-hidden="true" />
+          <h2 className="flex items-center gap-2 text-lg font-bold text-primary-dark">
+            <Ticket className="h-5 w-5 text-primary" aria-hidden="true" />
             Reserve Tickets
           </h2>
 
           {confirmation && (
             <div
               role="status"
-              className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4 text-sm text-emerald-200"
+              className="mt-4 rounded-lg border border-success/30 bg-success/10 p-4 text-sm text-primary-dark"
             >
-              <p className="flex items-center gap-2 font-semibold">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+              <p className="flex items-center gap-2 font-semibold text-success">
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 Booking Confirmed!
               </p>
-              <p className="mt-1 text-xs">
+              <p className="mt-1 text-xs text-text-secondary">
                 {confirmation.booking.tickets} ticket(s) &middot; Total{' '}
                 {formatCurrency(confirmation.booking.totalPrice)}
               </p>
               <Link
                 to="/my-bookings"
-                className="mt-2 inline-block text-xs font-semibold text-[#FF8A5B] hover:underline"
+                className="mt-2 inline-block text-xs font-semibold text-primary hover:underline"
               >
                 View My Bookings &rarr;
               </Link>
@@ -228,7 +237,7 @@ export function EventDetailsPage() {
           {bookingError && (
             <div
               role="alert"
-              className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300"
+              className="mt-4 rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error"
             >
               {bookingError}
             </div>
@@ -238,7 +247,7 @@ export function EventDetailsPage() {
             <div>
               <label
                 htmlFor="ticket-quantity"
-                className="block text-sm font-medium text-[#F8F8FC]/85"
+                className="block text-sm font-medium text-text-primary"
               >
                 Ticket Quantity
               </label>
@@ -264,7 +273,7 @@ export function EventDetailsPage() {
                     if (Number.isNaN(next)) return;
                     setQuantity(Math.min(Math.max(1, next), Math.max(1, event.availableSeats)));
                   }}
-                  className="h-9 w-20 rounded-lg border border-white/15 bg-[#17172B] text-center text-sm font-semibold text-[#F8F8FC]"
+                  className="h-9 w-20 rounded-lg border border-border bg-surface text-center text-sm font-semibold text-primary-dark focus:border-primary focus:outline-none"
                 />
                 <Button
                   variant="outline"
@@ -278,10 +287,10 @@ export function EventDetailsPage() {
               </div>
             </div>
 
-            <div className="border-t border-white/10 pt-4">
-              <div className="flex items-center justify-between text-sm text-[#F8F8FC]/75">
+            <div className="border-t border-border pt-4">
+              <div className="flex items-center justify-between text-sm text-text-secondary">
                 <span>Estimated Total</span>
-                <span className="text-xl font-bold text-[#F8F8FC]">
+                <span className="text-xl font-bold text-primary-dark">
                   {formatCurrency(estimatedTotal)}
                 </span>
               </div>

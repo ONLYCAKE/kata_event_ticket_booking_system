@@ -23,9 +23,9 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         Previous
       </Button>
-      <span className="text-sm text-[#F8F8FC]/80">
-        Page <strong className="text-[#F8F8FC]">{page}</strong> of{' '}
-        <strong className="text-[#F8F8FC]">{totalPages}</strong>
+      <span className="text-sm text-text-secondary">
+        Page <strong className="text-primary-dark">{page}</strong> of{' '}
+        <strong className="text-primary-dark">{totalPages}</strong>
       </span>
       <Button
         variant="outline"

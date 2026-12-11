@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
+import { Select } from '../../../components/ui/Select';
 import { EventCategory } from '../../../types/api.types';
 import { eventFormSchema, EventFormValues } from '../schemas/event.schemas';
 
@@ -48,7 +49,7 @@ export function EventForm({
       {apiError && (
         <div
           role="alert"
-          className="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+          className="mb-5 rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
         >
           {apiError}
         </div>
@@ -63,27 +64,18 @@ export function EventForm({
             {...register('eventCode')}
           />
 
-          <div className="w-full space-y-1.5">
-            <label htmlFor="event-category" className="block text-sm font-medium text-[#F8F8FC]/90">
-              Category
-            </label>
-            <select
-              id="event-category"
-              className="w-full rounded-[10px] border border-white/15 bg-[#17172B]/80 px-3.5 py-2.5 text-sm text-[#F8F8FC] focus:border-[#6C5CE7] focus:outline-none"
-              {...register('category')}
-            >
-              {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-            {errors.category && (
-              <p role="alert" className="text-xs text-rose-400">
-                {errors.category.message}
-              </p>
-            )}
-          </div>
+          <Select
+            id="event-category"
+            label="Category"
+            error={errors.category?.message}
+            {...register('category')}
+          >
+            {CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </Select>
         </div>
 
         <Input
@@ -132,14 +124,14 @@ export function EventForm({
               {...register('availableSeats', { valueAsNumber: true })}
             />
             {mode === 'edit' && (
-              <p className="mt-1 text-xs text-[#F8F8FC]/55">
+              <p className="mt-1 text-xs text-text-secondary">
                 Use &ldquo;Add Seats&rdquo; in Event Management to increase inventory safely.
               </p>
             )}
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 pt-2">
+        <div className="flex justify-end gap-3 border-t border-border pt-4">
           <Button type="button" variant="ghost" onClick={onCancel} disabled={isSubmitting}>
             Cancel
           </Button>

@@ -30,7 +30,7 @@ export function Dialog({ open, onClose, title, description, children }: DialogPr
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-primary-dark/45 p-4 backdrop-blur-[2px] transition-opacity duration-200"
       onClick={onClose}
     >
       <div
@@ -38,16 +38,16 @@ export function Dialog({ open, onClose, title, description, children }: DialogPr
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className="w-full max-w-md rounded-2xl border border-white/15 bg-[#20203A] p-6 text-[#F8F8FC] shadow-2xl"
+        className="w-full max-w-md rounded-xl border border-border bg-surface p-6 text-text-primary shadow-xl transition-transform duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id={titleId} className="text-lg font-semibold">
+            <h2 id={titleId} className="text-lg font-semibold text-primary-dark">
               {title}
             </h2>
             {description && (
-              <p id={descId} className="mt-1 text-sm text-[#F8F8FC]/75">
+              <p id={descId} className="mt-1 text-sm text-text-secondary">
                 {description}
               </p>
             )}
@@ -56,7 +56,7 @@ export function Dialog({ open, onClose, title, description, children }: DialogPr
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-[#F8F8FC]/60 hover:bg-white/10 hover:text-[#F8F8FC]"
+            className="rounded-lg p-1.5 text-text-secondary transition-colors hover:bg-bg hover:text-text-primary"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

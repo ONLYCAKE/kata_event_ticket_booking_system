@@ -15,7 +15,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label htmlFor={inputId} className="block text-sm font-medium text-[#F8F8FC]/90">
+          <label htmlFor={inputId} className="block text-sm font-medium text-text-primary">
             {label}
           </label>
         )}
@@ -25,14 +25,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error ? errorId : undefined}
           className={cn(
-            'w-full rounded-[10px] border border-white/15 bg-[#17172B]/80 px-3.5 py-2.5 text-sm text-[#F8F8FC] placeholder:text-[#F8F8FC]/40 transition-colors focus:border-[#6C5CE7] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
-            error && 'border-rose-500 focus:border-rose-500',
+            'h-10 w-full rounded-lg border border-border bg-surface px-3.5 text-sm text-text-primary placeholder:text-text-secondary/60 transition-colors focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:bg-bg disabled:opacity-60',
+            error && 'border-error focus:border-error',
             className
           )}
           {...props}
         />
         {error && (
-          <p id={errorId} role="alert" className="text-xs text-rose-400">
+          <p id={errorId} role="alert" className="text-xs text-error">
             {error}
           </p>
         )}

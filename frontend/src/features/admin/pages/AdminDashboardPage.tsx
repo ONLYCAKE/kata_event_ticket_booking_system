@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, PlusCircle, Ticket } from 'lucide-react';
+import { CalendarDays, CheckCircle2, PlusCircle, Ticket, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorState } from '../../../components/common/ErrorState';
 import { LoadingState } from '../../../components/common/LoadingState';
@@ -41,13 +41,16 @@ export function AdminDashboardPage() {
     return () => controller.abort();
   }, [loadDashboard]);
 
+  const availableUpcomingCount = upcomingEvents.filter((e) => e.availableSeats > 0).length;
+  const soldOutUpcomingCount = upcomingEvents.filter((e) => e.availableSeats === 0).length;
+
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div>
-          <h1 className="text-3xl font-bold text-[#F8F8FC]">Admin Dashboard</h1>
-          <p className="mt-1 text-sm text-[#F8F8FC]/70">
-            Live overview of upcoming events and quick management shortcuts.
+          <h1 className="text-3xl font-bold text-primary-dark">Admin Dashboard</h1>
+          <p className="mt-1 text-sm text-text-secondary">
+            Live overview of upcoming events and inventory management shortcuts.
           </p>
         </div>
         <div className="flex gap-3">
@@ -71,29 +74,49 @@ export function AdminDashboardPage() {
 
       {!isLoading && !error && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Card className="p-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Card className="p-5">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-[#F8F8FC]/70">Upcoming Events</span>
-                <CalendarDays className="h-5 w-5 text-[#6C5CE7]" aria-hidden="true" />
+                <span className="text-sm font-medium text-text-secondary">Upcoming Events</span>
+                <CalendarDays className="h-5 w-5 text-primary" aria-hidden="true" />
               </div>
-              <p className="mt-3 text-3xl font-extrabold text-[#F8F8FC]">{upcomingTotal}</p>
-              <p className="mt-1 text-xs text-[#F8F8FC]/55">
-                Reported directly by <code>GET /api/events</code> pagination metadata.
-              </p>
+              <p className="mt-3 text-3xl font-extrabold text-primary-dark">{upcomingTotal}</p>
+              <p className="mt-1 text-xs text-text-secondary">Total upcoming in catalog</p>
             </Card>
 
-            <Card className="p-6">
+            <Card className="p-5">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-[#F8F8FC]/70">Inventory Actions</span>
-                <Ticket className="h-5 w-5 text-[#FF8A5B]" aria-hidden="true" />
+                <span className="text-sm font-medium text-text-secondary">With Seats Open</span>
+                <CheckCircle2 className="h-5 w-5 text-success" aria-hidden="true" />
               </div>
-              <p className="mt-3 text-base font-semibold text-[#F8F8FC]">
-                Create, update, delete, or add seats
+              <p className="mt-3 text-3xl font-extrabold text-primary-dark">
+                {availableUpcomingCount}
+              </p>
+              <p className="mt-1 text-xs text-text-secondary">Among next {upcomingEvents.length} events</p>
+            </Card>
+
+            <Card className="p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-text-secondary">Sold Out</span>
+                <Users className="h-5 w-5 text-warning" aria-hidden="true" />
+              </div>
+              <p className="mt-3 text-3xl font-extrabold text-primary-dark">
+                {soldOutUpcomingCount}
+              </p>
+              <p className="mt-1 text-xs text-text-secondary">Among next {upcomingEvents.length} events</p>
+            </Card>
+
+            <Card className="p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-text-secondary">Inventory Actions</span>
+                <Ticket className="h-5 w-5 text-accent" aria-hidden="true" />
+              </div>
+              <p className="mt-3 text-sm font-semibold text-primary-dark">
+                Edit, delete, or add seats
               </p>
               <Link
                 to="/admin/events"
-                className="mt-2 inline-block text-xs font-medium text-[#FF8A5B] hover:underline"
+                className="mt-2 inline-block text-xs font-semibold text-primary hover:underline"
               >
                 Open Event Management &rarr;
               </Link>
@@ -101,19 +124,19 @@ export function AdminDashboardPage() {
           </div>
 
           <Card className="p-6">
-            <h2 className="text-lg font-bold text-[#F8F8FC]">Next Upcoming Events</h2>
+            <h2 className="text-lg font-bold text-primary-dark">Next Upcoming Events</h2>
             {upcomingEvents.length === 0 ? (
-              <p className="mt-3 text-sm text-[#F8F8FC]/65">No upcoming events scheduled.</p>
+              <p className="mt-3 text-sm text-text-secondary">No upcoming events scheduled.</p>
             ) : (
-              <div className="mt-4 divide-y divide-white/10">
+              <div className="mt-4 divide-y divide-border">
                 {upcomingEvents.map((event) => (
                   <div
                     key={event.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-sm"
                   >
                     <div>
-                      <p className="font-semibold text-[#F8F8FC]">{event.name}</p>
-                      <p className="text-xs text-[#F8F8FC]/60">
+                      <p className="font-semibold text-primary-dark">{event.name}</p>
+                      <p className="text-xs text-text-secondary">
                         {event.eventCode} &middot; {event.venue} &middot;{' '}
                         {formatUtcDateTime(event.startsAt)}
                       </p>
@@ -122,7 +145,9 @@ export function AdminDashboardPage() {
                       <Badge variant={event.availableSeats === 0 ? 'danger' : 'success'}>
                         {event.availableSeats} seats
                       </Badge>
-                      <span className="font-semibold">{formatCurrency(event.ticketPrice)}</span>
+                      <span className="font-semibold text-primary-dark">
+                        {formatCurrency(event.ticketPrice)}
+                      </span>
                     </div>
                   </div>
                 ))}

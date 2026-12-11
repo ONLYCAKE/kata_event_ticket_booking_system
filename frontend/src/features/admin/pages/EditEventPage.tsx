@@ -89,7 +89,7 @@ export function EditEventPage() {
       <div className="mx-auto max-w-2xl space-y-4">
         <Link
           to="/admin/events"
-          className="inline-flex items-center gap-1.5 text-sm text-[#F8F8FC]/75 hover:text-[#F8F8FC]"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-text-secondary transition-colors hover:text-primary-dark"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Event Management
@@ -110,12 +110,12 @@ export function EditEventPage() {
       <div>
         <Link
           to="/admin/events"
-          className="inline-flex items-center gap-1.5 text-sm text-[#F8F8FC]/75 hover:text-[#F8F8FC]"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-text-secondary transition-colors hover:text-primary-dark"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Event Management
         </Link>
-        <h1 className="mt-3 text-3xl font-bold text-[#F8F8FC]">Edit Event</h1>
+        <h1 className="mt-3 text-3xl font-bold text-primary-dark">Edit Event</h1>
       </div>
 
       <EventForm

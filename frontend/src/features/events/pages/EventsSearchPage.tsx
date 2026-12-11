@@ -9,6 +9,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
+import { Select } from '../../../components/ui/Select';
 import { extractApiError } from '../../../services/api-client';
 import { EventCategory, EventItem, PaginationMeta } from '../../../types/api.types';
 import { searchEvents } from '../api/events-api';
@@ -137,16 +138,16 @@ export function EventsSearchPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold text-[#F8F8FC]">Explore Events</h1>
-        <p className="mt-1 text-sm text-[#F8F8FC]/70">
+        <h1 className="text-3xl font-bold text-primary-dark">Explore Events</h1>
+        <p className="mt-1 text-sm text-text-secondary">
           Filter by name, venue, category, date range, or price.
         </p>
       </div>
 
-      <Card className="p-5">
+      <Card className="p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
-          <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#F8F8FC]">
-            <Filter className="h-4 w-4 text-[#FF8A5B]" aria-hidden="true" />
+          <span className="inline-flex items-center gap-2 text-sm font-semibold text-primary-dark">
+            <Filter className="h-4 w-4 text-primary" aria-hidden="true" />
             Search &amp; Filters
           </span>
           {hasActiveFilters && (
@@ -178,30 +179,22 @@ export function EventsSearchPage() {
               setPage(1);
             }}
           />
-          <div className="w-full space-y-1.5">
-            <label
-              htmlFor="category-filter"
-              className="block text-sm font-medium text-[#F8F8FC]/90"
-            >
-              Category
-            </label>
-            <select
-              id="category-filter"
-              value={category}
-              onChange={(e) => {
-                setCategory(e.target.value as EventCategory | '');
-                setPage(1);
-              }}
-              className="w-full rounded-[10px] border border-white/15 bg-[#17172B]/80 px-3.5 py-2.5 text-sm text-[#F8F8FC] focus:border-[#6C5CE7] focus:outline-none"
-            >
-              <option value="">All Categories</option>
-              {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            id="category-filter"
+            label="Category"
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value as EventCategory | '');
+              setPage(1);
+            }}
+          >
+            <option value="">All Categories</option>
+            {CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </Select>
           <div className="grid grid-cols-2 gap-2">
             <Input
               label="Min price"
@@ -247,10 +240,10 @@ export function EventsSearchPage() {
         </div>
 
         {hasActiveFilters && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {nameInput && <Badge variant="violet">Name: {nameInput}</Badge>}
-            {venueInput && <Badge variant="violet">Venue: {venueInput}</Badge>}
-            {category && <Badge variant="coral">Category: {category}</Badge>}
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+            {nameInput && <Badge variant="emerald">Name: {nameInput}</Badge>}
+            {venueInput && <Badge variant="emerald">Venue: {venueInput}</Badge>}
+            {category && <Badge variant="gold">Category: {category}</Badge>}
             {startDate && <Badge>From: {startDate}</Badge>}
             {endDate && <Badge>To: {endDate}</Badge>}
             {minPrice && <Badge>Min: ₹{minPrice}</Badge>}

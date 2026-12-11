@@ -10,6 +10,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
+import { Select } from '../../../components/ui/Select';
 import { useAuth } from '../../../context/auth-context';
 import { useToast } from '../../../context/toast-context';
 import { formatCurrency } from '../../../lib/money';
@@ -106,10 +107,10 @@ export function AdminEventsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div>
-          <h1 className="text-3xl font-bold text-[#F8F8FC]">Manage Events</h1>
-          <p className="mt-1 text-sm text-[#F8F8FC]/70">
+          <h1 className="text-3xl font-bold text-primary-dark">Manage Events</h1>
+          <p className="mt-1 text-sm text-text-secondary">
             Search, edit, delete eligible events, and add seat inventory.
           </p>
         </div>
@@ -124,7 +125,7 @@ export function AdminEventsPage() {
         )}
       </div>
 
-      <Card className="p-4">
+      <Card className="p-4 sm:p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
             label="Search events"
@@ -136,27 +137,22 @@ export function AdminEventsPage() {
               setPage(1);
             }}
           />
-          <div className="w-full space-y-1.5">
-            <label htmlFor="admin-category" className="block text-sm font-medium text-[#F8F8FC]/90">
-              Category
-            </label>
-            <select
-              id="admin-category"
-              value={categoryFilter}
-              onChange={(e) => {
-                setCategoryFilter(e.target.value as EventCategory | '');
-                setPage(1);
-              }}
-              className="w-full rounded-[10px] border border-white/15 bg-[#17172B]/80 px-3.5 py-2.5 text-sm text-[#F8F8FC] focus:border-[#6C5CE7] focus:outline-none"
-            >
-              <option value="">All Categories</option>
-              {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            id="admin-category"
+            label="Category"
+            value={categoryFilter}
+            onChange={(e) => {
+              setCategoryFilter(e.target.value as EventCategory | '');
+              setPage(1);
+            }}
+          >
+            <option value="">All Categories</option>
+            {CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </Select>
         </div>
       </Card>
 
@@ -182,38 +178,40 @@ export function AdminEventsPage() {
         <>
           <Card className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-white/10 text-xs uppercase text-[#F8F8FC]/60">
+              <thead className="border-b border-border bg-bg/70 text-xs uppercase tracking-wide text-text-secondary">
                 <tr>
-                  <th className="px-4 py-3">Event</th>
-                  <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3">Venue</th>
-                  <th className="px-4 py-3">Starts At</th>
-                  <th className="px-4 py-3">Price</th>
-                  <th className="px-4 py-3">Seats</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3 font-semibold">Event</th>
+                  <th className="px-4 py-3 font-semibold">Category</th>
+                  <th className="px-4 py-3 font-semibold">Venue</th>
+                  <th className="px-4 py-3 font-semibold">Starts At</th>
+                  <th className="px-4 py-3 font-semibold">Price</th>
+                  <th className="px-4 py-3 font-semibold">Seats</th>
+                  <th className="px-4 py-3 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10">
+              <tbody className="divide-y divide-border">
                 {events.map((event) => (
-                  <tr key={event.id} className="hover:bg-white/5">
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-[#F8F8FC]">{event.name}</p>
-                      <p className="text-xs text-[#F8F8FC]/55">{event.eventCode}</p>
+                  <tr key={event.id} className="transition-colors hover:bg-bg/60">
+                    <td className="px-4 py-3.5">
+                      <p className="font-semibold text-primary-dark">{event.name}</p>
+                      <p className="text-xs text-text-secondary">{event.eventCode}</p>
                     </td>
-                    <td className="px-4 py-3">
-                      <Badge variant="violet">{event.category}</Badge>
+                    <td className="px-4 py-3.5">
+                      <Badge variant="emerald">{event.category}</Badge>
                     </td>
-                    <td className="px-4 py-3 text-[#F8F8FC]/80">{event.venue}</td>
-                    <td className="px-4 py-3 text-[#F8F8FC]/80">
+                    <td className="px-4 py-3.5 text-text-secondary">{event.venue}</td>
+                    <td className="px-4 py-3.5 text-text-secondary">
                       {formatUtcDateTime(event.startsAt)}
                     </td>
-                    <td className="px-4 py-3 font-medium">{formatCurrency(event.ticketPrice)}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3.5 font-semibold text-primary-dark">
+                      {formatCurrency(event.ticketPrice)}
+                    </td>
+                    <td className="px-4 py-3.5">
                       <Badge variant={event.availableSeats === 0 ? 'danger' : 'success'}>
                         {event.availableSeats}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3.5">
                       <div className="flex justify-end gap-2">
                         {hasPermission('events:add_seats') && (
                           <Button
@@ -255,22 +253,22 @@ export function AdminEventsPage() {
 
           <div className="space-y-3 md:hidden">
             {events.map((event) => (
-              <Card key={event.id} className="p-4 space-y-3">
+              <Card key={event.id} className="space-y-3 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h2 className="font-bold text-[#F8F8FC]">{event.name}</h2>
-                    <p className="text-xs text-[#F8F8FC]/55">{event.eventCode}</p>
+                    <h2 className="font-bold text-primary-dark">{event.name}</h2>
+                    <p className="text-xs text-text-secondary">{event.eventCode}</p>
                   </div>
-                  <Badge variant="violet">{event.category}</Badge>
+                  <Badge variant="emerald">{event.category}</Badge>
                 </div>
-                <div className="text-xs text-[#F8F8FC]/75 space-y-1">
+                <div className="space-y-1 text-xs text-text-secondary">
                   <p>{event.venue}</p>
                   <p>{formatUtcDateTime(event.startsAt)}</p>
-                  <p>
+                  <p className="font-medium text-primary-dark">
                     {formatCurrency(event.ticketPrice)} &middot; {event.availableSeats} seats
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div className="flex flex-wrap gap-2 border-t border-border pt-3">
                   {hasPermission('events:add_seats') && (
                     <Button variant="outline" size="sm" onClick={() => setEventForSeats(event)}>
                       Add Seats

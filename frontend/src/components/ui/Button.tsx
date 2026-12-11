@@ -13,12 +13,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#6C5CE7] text-[#F8F8FC] hover:bg-[#5B4BD6] active:scale-[0.98] shadow-sm shadow-[#6C5CE7]/25',
-  secondary: 'bg-[#FF8A5B] text-[#17172B] font-semibold hover:bg-[#ff7842] active:scale-[0.98]',
+    'bg-primary text-white hover:bg-primary-hover active:scale-[0.98] shadow-xs shadow-primary-dark/15',
+  secondary:
+    'bg-primary-light text-primary-dark font-semibold hover:bg-[#c8dec3] active:scale-[0.98]',
   outline:
-    'border border-white/20 bg-transparent text-[#F8F8FC] hover:bg-white/10 active:scale-[0.98]',
-  danger: 'bg-rose-600 text-white hover:bg-rose-500 active:scale-[0.98]',
-  ghost: 'bg-transparent text-[#F8F8FC]/80 hover:bg-white/10 hover:text-[#F8F8FC]',
+    'border border-border bg-surface text-text-primary hover:bg-bg hover:border-primary/40 active:scale-[0.98]',
+  danger: 'bg-error text-white hover:bg-[#b53e3e] active:scale-[0.98]',
+  ghost: 'bg-transparent text-text-secondary hover:bg-primary-light/50 hover:text-primary-dark',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -47,7 +48,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={disabled || isLoading}
         className={cn(
-          'inline-flex items-center justify-center gap-2 rounded-[10px] font-medium transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50',
+          'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50',
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
           className

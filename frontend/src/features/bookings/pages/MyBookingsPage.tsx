@@ -86,10 +86,10 @@ export function MyBookingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div>
-          <h1 className="text-3xl font-bold text-[#F8F8FC]">My Bookings</h1>
-          <p className="mt-1 text-sm text-[#F8F8FC]/70">
+          <h1 className="text-3xl font-bold text-primary-dark">My Bookings</h1>
+          <p className="mt-1 text-sm text-text-secondary">
             Review your ticket reservations and cancel eligible upcoming bookings.
           </p>
         </div>
@@ -128,54 +128,58 @@ export function MyBookingsPage() {
             return (
               <Card key={booking.id} className="p-5 sm:p-6">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <Badge variant={isConfirmed ? 'success' : 'danger'}>{booking.status}</Badge>
-                      <span className="text-xs text-[#F8F8FC]/50">
-                        Ref: <code>{booking.id}</code>
+                      <Badge variant={isConfirmed ? 'success' : 'neutral'}>{booking.status}</Badge>
+                      <span className="text-xs text-text-secondary">
+                        Ref: <code className="rounded bg-bg px-1.5 py-0.5">{booking.id}</code>
                       </span>
                     </div>
 
-                    <h2 className="text-xl font-bold text-[#F8F8FC]">
-                      <Link to={`/events/${booking.event.id}`} className="hover:text-[#FF8A5B]">
+                    <h2 className="text-xl font-bold text-primary-dark">
+                      <Link
+                        to={`/events/${booking.event.id}`}
+                        className="transition-colors hover:text-primary"
+                      >
                         {booking.event.name}
                       </Link>
                     </h2>
 
-                    <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-[#F8F8FC]/75">
+                    <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-text-secondary">
                       <span className="inline-flex items-center gap-1.5">
-                        <MapPin className="h-4 w-4 text-[#FF8A5B]" aria-hidden="true" />
+                        <MapPin className="h-4 w-4 text-accent" aria-hidden="true" />
                         {booking.event.venue}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <Calendar className="h-4 w-4 text-[#6C5CE7]" aria-hidden="true" />
+                        <Calendar className="h-4 w-4 text-primary" aria-hidden="true" />
                         {formatUtcDateTime(booking.event.startsAt)}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <Ticket className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                        <Ticket className="h-4 w-4 text-success" aria-hidden="true" />
                         {booking.tickets} ticket(s)
                       </span>
                     </div>
 
-                    <p className="text-xs text-[#F8F8FC]/55">
+                    <p className="text-xs text-text-secondary">
                       Booked on {formatUtcDateTime(booking.bookedAt)}
                       {booking.cancelledAt &&
                         ` · Cancelled on ${formatUtcDateTime(booking.cancelledAt)}`}
                     </p>
                   </div>
 
-                  <div className="flex flex-row items-center justify-between gap-4 sm:flex-col sm:items-end">
+                  <div className="flex flex-row items-center justify-between gap-4 border-t border-border pt-4 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
                     <div className="text-left sm:text-right">
-                      <span className="block text-xs text-[#F8F8FC]/55">Total Paid</span>
-                      <span className="text-xl font-bold text-[#F8F8FC]">
+                      <span className="block text-xs text-text-secondary">Total Paid</span>
+                      <span className="text-xl font-bold text-primary-dark">
                         {formatCurrency(booking.totalPrice)}
                       </span>
                     </div>
 
                     {canCancel && (
                       <Button
-                        variant="danger"
+                        variant="outline"
                         size="sm"
+                        className="border-error/40 text-error hover:bg-error/10 hover:border-error"
                         onClick={() => setSelectedBooking(booking)}
                       >
                         Cancel Booking

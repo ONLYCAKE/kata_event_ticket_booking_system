@@ -1,19 +1,29 @@
 import { HTMLAttributes } from 'react';
 import { cn } from '../../lib/utils';
 
-type BadgeVariant = 'default' | 'violet' | 'coral' | 'success' | 'warning' | 'danger';
+type BadgeVariant =
+  | 'default'
+  | 'emerald'
+  | 'gold'
+  | 'neutral'
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'info';
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant;
 }
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  default: 'border-white/15 bg-white/10 text-[#F8F8FC]',
-  violet: 'border-[#6C5CE7]/40 bg-[#6C5CE7]/20 text-[#b7afff]',
-  coral: 'border-[#FF8A5B]/40 bg-[#FF8A5B]/20 text-[#ffb08e]',
-  success: 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300',
-  warning: 'border-amber-400/30 bg-amber-500/15 text-amber-300',
-  danger: 'border-rose-400/30 bg-rose-500/15 text-rose-300',
+  default: 'border-border bg-bg text-text-primary',
+  emerald: 'border-primary/25 bg-primary-light text-primary-dark',
+  gold: 'border-accent/35 bg-accent/15 text-[#8a5d22]',
+  neutral: 'border-border bg-[#efeee8] text-text-secondary',
+  success: 'border-success/25 bg-success/10 text-success',
+  warning: 'border-warning/30 bg-warning/12 text-[#9a6a18]',
+  danger: 'border-error/30 bg-error/10 text-error',
+  info: 'border-info/30 bg-info/10 text-info',
 };
 
 export function Badge({ className, variant = 'default', ...props }: BadgeProps) {

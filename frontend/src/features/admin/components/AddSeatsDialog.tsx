@@ -67,7 +67,7 @@ export function AddSeatsDialog({ event, onClose, onSuccess }: AddSeatsDialogProp
       {apiError && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-sm text-rose-300"
+          className="mb-4 rounded-lg border border-error/30 bg-error/10 px-3 py-2.5 text-sm text-error"
         >
           {apiError}
         </div>
@@ -83,7 +83,7 @@ export function AddSeatsDialog({ event, onClose, onSuccess }: AddSeatsDialogProp
           {...register('seats', { valueAsNumber: true })}
         />
 
-        <div className="flex justify-end gap-3">
+        <div className="flex justify-end gap-3 pt-1">
           <Button type="button" variant="ghost" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </Button>
