@@ -150,6 +150,32 @@ Jest loads `backend/.env.test` via `tests/setupEnv.ts` and refuses to run if `DA
 ### Tests
 - Run Phase 5 tests: `cd backend && npm test -- tests/integration/cancellation-seats.test.ts`
 
+## Frontend Customer Application (Phase 6)
+
+### Architecture & Design System
+- **Stack:** React 19, Vite 6, TypeScript (strict), Tailwind CSS v4, React Router v7, Axios, React Hook Form, Zod, Lucide React, Vitest + React Testing Library.
+- **Design Tokens:** Midnight Navy (`#17172B`), Electric Violet (`#6C5CE7`), Warm White (`#F8F8FC`), Coral Accent (`#FF8A5B`); typography uses **Plus Jakarta Sans** (headings) and **Inter** (body/UI), with `prefers-reduced-motion` respected in `frontend/src/styles/index.css`.
+- **Feature Structure:** `src/components/ui/`, `src/components/common/`, `src/context/` (`AuthContext`, `ToastContext`), `src/services/api-client.ts`, `src/features/{auth,events,bookings}/`, `src/layouts/`, `src/routes/`.
+
+### API Connection & Auth Flow
+- Copy `frontend/.env.example` to `frontend/.env` (`VITE_API_BASE_URL=http://localhost:5000/api`).
+- `apiClient` sets `withCredentials: true` for `HttpOnly` cookie sessions and automatically attaches `X-CSRF-Token` from the `csrf_token` cookie on `POST`/`PUT`/`PATCH`/`DELETE` requests.
+- `AuthProvider` restores sessions via `GET /api/auth/me` (treating `401` as logged out while surfacing network errors separately).
+
+### Customer Routes
+- `/` (Event Discovery), `/events` (Debounced Search & Filters with URL sync), `/events/:id` (Event Details & Ticket Booking), `/login`, `/register`, `/my-bookings` (Protected + `bookings:read_own`), `/403` (Reusable Forbidden page), `*` (404 Not Found).
+
+### Frontend Commands
+```bash
+cd frontend
+npm install
+npm run dev       # http://localhost:5173
+npm test          # Vitest + React Testing Library
+npm run typecheck
+npm run lint
+npm run build
+```
+
 ## Getting Started
 
 ### Backend
