@@ -45,6 +45,12 @@ export async function seedAdmin(
 
   // Never overwrite an existing admin's password on subsequent seed runs
   if (existingAdmin) {
+    if (!existingAdmin.emailVerifiedAt) {
+      await prisma.user.update({
+        where: { id: existingAdmin.id },
+        data: { emailVerifiedAt: new Date() },
+      });
+    }
     return { created: false, email: existingAdmin.email };
   }
 
@@ -56,6 +62,7 @@ export async function seedAdmin(
       email: normalizedEmail,
       passwordHash,
       roleId: adminRole.id,
+      emailVerifiedAt: new Date(),
     },
   });
 
