@@ -11,6 +11,7 @@ import customersRouter from './modules/customers/customers.routes';
 import ticketsRouter from './modules/tickets/tickets.routes';
 
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(helmet());
 app.use(
