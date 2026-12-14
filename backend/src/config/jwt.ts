@@ -42,7 +42,7 @@ export function getAuthCookieOptions() {
   return {
     httpOnly: true,
     secure: env.isProduction,
-    sameSite: env.isProduction ? ('none' as const) : ('lax' as const),
+    sameSite: 'lax' as const,
     path: '/',
     maxAge: 24 * 60 * 60 * 1000,
   };
@@ -52,7 +52,7 @@ export function getCsrfCookieOptions() {
   return {
     httpOnly: false,
     secure: env.isProduction,
-    sameSite: env.isProduction ? ('none' as const) : ('lax' as const),
+    sameSite: 'lax' as const,
     path: '/',
     maxAge: 24 * 60 * 60 * 1000,
   };
