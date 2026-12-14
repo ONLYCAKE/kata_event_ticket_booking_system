@@ -4,6 +4,12 @@ import { ApiErrorDetail, ApiErrorResponse } from '../types/api.types';
 const CSRF_COOKIE_NAME = 'csrf_token';
 const STATE_CHANGING_METHODS = new Set(['post', 'put', 'patch', 'delete']);
 
+let inMemoryCsrfToken: string | null = null;
+
+export function setCsrfToken(token: string | null): void {
+  inMemoryCsrfToken = token;
+}
+
 function readCookie(name: string): string | null {
   if (typeof document === 'undefined') {
     return null;
@@ -31,7 +37,7 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use((config) => {
   const method = config.method?.toLowerCase();
   if (method && STATE_CHANGING_METHODS.has(method)) {
-    const csrfToken = readCookie(CSRF_COOKIE_NAME);
+    const csrfToken = inMemoryCsrfToken ?? readCookie(CSRF_COOKIE_NAME);
     if (csrfToken) {
       config.headers['X-CSRF-Token'] = csrfToken;
     }

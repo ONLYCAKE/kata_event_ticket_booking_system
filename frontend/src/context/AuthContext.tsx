@@ -1,6 +1,6 @@
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { clearIssuedTicketTokens } from '../features/tickets/ticket-token-store';
-import { apiClient, extractApiError } from '../services/api-client';
+import { apiClient, extractApiError, setCsrfToken } from '../services/api-client';
 import { ApiSuccessResponse, AuthUser } from '../types/api.types';
 import {
   AuthContext,
@@ -27,12 +27,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     setSessionError(null);
     try {
-      const response = await apiClient.get<ApiSuccessResponse<{ user: AuthUser }>>('/auth/me');
+      const response = await apiClient.get<
+        ApiSuccessResponse<{ user: AuthUser; csrfToken?: string | null }>
+      >('/auth/me');
+      setCsrfToken(response.data.data.csrfToken ?? null);
       setUser(response.data.data.user);
     } catch (err) {
       const parsed = extractApiError(err);
       if (parsed.status === 401) {
-        setUser(null);
+        setCsrfToken(null);
+      setUser(null);
       } else {
         setSessionError(parsed.message);
       }
@@ -54,7 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     channel.onmessage = (event: MessageEvent<{ type?: string }>) => {
       if (event.data?.type === 'AUTH_LOGOUT') {
         clearIssuedTicketTokens();
-        setUser(null);
+        setCsrfToken(null);
+      setUser(null);
         setSessionError(null);
       } else if (event.data?.type === 'AUTH_LOGIN' || event.data?.type === 'AUTH_UPDATED') {
         void refreshUser();
@@ -82,7 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const parsed = JSON.parse(event.data) as { type?: string };
         if (parsed.type === 'AUTH_LOGOUT') {
           clearIssuedTicketTokens();
-          setUser(null);
+          setCsrfToken(null);
+      setUser(null);
           setSessionError(null);
         } else if (parsed.type === 'AUTH_UPDATED') {
           void refreshUser();
@@ -101,11 +107,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, refreshUser]);
 
   const login = useCallback(async (credentials: LoginCredentials): Promise<AuthUser> => {
-    const response = await apiClient.post<ApiSuccessResponse<{ user: AuthUser }>>(
-      '/auth/login',
-      credentials
-    );
+    const response = await apiClient.post<
+      ApiSuccessResponse<{ user: AuthUser; csrfToken?: string | null }>
+    >('/auth/login', credentials);
     const loggedInUser = response.data.data.user;
+    setCsrfToken(response.data.data.csrfToken ?? null);
     setUser(loggedInUser);
     setSessionError(null);
     channelRef.current?.postMessage({ type: 'AUTH_LOGIN' });
@@ -121,6 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await apiClient.post('/auth/logout');
     } finally {
       clearIssuedTicketTokens();
+      setCsrfToken(null);
       setUser(null);
       channelRef.current?.postMessage({ type: 'AUTH_LOGOUT' });
     }

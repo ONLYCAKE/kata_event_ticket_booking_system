@@ -43,7 +43,7 @@ export async function loginHandler(req: Request, res: Response, next: NextFuncti
     res.status(200).json({
       success: true,
       message: 'Login successful',
-      data: { user },
+      data: { user, csrfToken },
     });
   } catch (err) {
     next(err);
@@ -91,10 +91,12 @@ export function getCurrentUserHandler(req: Request, res: Response, next: NextFun
     return;
   }
 
+  const csrfToken = (req.cookies?.[CSRF_COOKIE_NAME] as string | undefined) ?? null;
+
   res.status(200).json({
     success: true,
     message: 'User profile retrieved successfully',
-    data: { user: req.user },
+    data: { user: req.user, csrfToken },
   });
 }
 
