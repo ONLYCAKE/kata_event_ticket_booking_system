@@ -1,4 +1,5 @@
 import { Prisma, PrismaClient } from '@prisma/client';
+import { env } from '../../config/env';
 import { prisma } from '../../shared/prisma';
 import { EmailOutboxRecord, QueueEmailInput } from './email.types';
 
@@ -24,6 +25,7 @@ export class EmailOutboxRepository {
    * PostgreSQL `FOR UPDATE SKIP LOCKED` so concurrent workers never claim the same row.
    */
   async claimPendingBatch(limit = 10): Promise<EmailOutboxRecord[]> {
+    const staleBefore = new Date(Date.now() - env.emailProcessingTimeoutMs);
     return prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<EmailOutboxRecord[]>`
         UPDATE email_outbox
@@ -32,8 +34,8 @@ export class EmailOutboxRepository {
         WHERE id IN (
           SELECT id
           FROM email_outbox
-          WHERE status = 'PENDING'
-            AND next_attempt_at <= NOW()
+          WHERE (status = 'PENDING' AND next_attempt_at <= NOW())
+             OR (status = 'PROCESSING' AND updated_at <= ${staleBefore})
           ORDER BY next_attempt_at ASC, created_at ASC
           LIMIT ${limit}
           FOR UPDATE SKIP LOCKED

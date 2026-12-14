@@ -134,3 +134,64 @@ describe('Phase 15A — EmailService & Templates', () => {
     );
   });
 });
+
+import { ResendEmailProvider } from '../src/modules/email/resend.provider';
+
+describe('ResendEmailProvider', () => {
+  it('sends email via Resend client successfully', async () => {
+    const sendMock = jest.fn(async () => ({ data: { id: 're_123' }, error: null }));
+    const provider = new ResendEmailProvider('re_test_key', {
+      emails: { send: sendMock },
+    } as never);
+
+    await provider.send({
+      to: 'customer@example.com',
+      subject: 'Verify your email',
+      html: '<p>Verify</p>',
+      text: 'Verify',
+    });
+
+    expect(sendMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('classifies invalid API key errors as RESEND_AUTH_ERROR', async () => {
+    const sendMock = jest.fn(async () => ({
+      data: null,
+      error: { name: 'missing_api_key', message: 'Invalid API key provided' },
+    }));
+    const provider = new ResendEmailProvider('re_bad_key', {
+      emails: { send: sendMock },
+    } as never);
+
+    await expect(
+      provider.send({ to: 'a@b.com', subject: 's', html: 'h', text: 't' })
+    ).rejects.toThrow(/RESEND_AUTH_ERROR/);
+  });
+
+  it('classifies invalid sender/domain errors as RESEND_INVALID_SENDER', async () => {
+    const sendMock = jest.fn(async () => ({
+      data: null,
+      error: { name: 'validation_error', message: 'The domain is not verified' },
+    }));
+    const provider = new ResendEmailProvider('re_test_key', {
+      emails: { send: sendMock },
+    } as never);
+
+    await expect(
+      provider.send({ to: 'a@b.com', subject: 's', html: 'h', text: 't' })
+    ).rejects.toThrow(/RESEND_INVALID_SENDER/);
+  });
+
+  it('classifies thrown network errors as RESEND_NETWORK_ERROR', async () => {
+    const sendMock = jest.fn(async () => {
+      throw new Error('fetch failed');
+    });
+    const provider = new ResendEmailProvider('re_test_key', {
+      emails: { send: sendMock },
+    } as never);
+
+    await expect(
+      provider.send({ to: 'a@b.com', subject: 's', html: 'h', text: 't' })
+    ).rejects.toThrow(/RESEND_NETWORK_ERROR: fetch failed/);
+  });
+});

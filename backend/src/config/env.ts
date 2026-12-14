@@ -20,6 +20,9 @@ export interface EnvConfig {
   };
   emailWorkerPollMs: number;
   emailMaxAttempts: number;
+  emailProvider: 'resend' | 'smtp';
+  resendApiKey: string;
+  emailProcessingTimeoutMs: number;
 }
 
 const rawPort = process.env.PORT ?? '5000';
@@ -44,9 +47,21 @@ const smtpUser = process.env.SMTP_USER ?? '';
 const smtpPassword = process.env.SMTP_PASSWORD ?? '';
 const emailFromName = process.env.EMAIL_FROM_NAME ?? 'EventPulse';
 const emailFromAddress = process.env.EMAIL_FROM_ADDRESS ?? 'no-reply@eventpulse.local';
+const resendApiKey = process.env.RESEND_API_KEY ?? '';
+const rawEmailProvider = process.env.EMAIL_PROVIDER?.toLowerCase();
+const emailProvider: 'resend' | 'smtp' =
+  rawEmailProvider === 'resend' || (!rawEmailProvider && nodeEnv === 'production' && Boolean(resendApiKey))
+    ? 'resend'
+    : 'smtp';
 
 if (nodeEnv === 'production') {
-  if (!smtpHost || !smtpUser || !smtpPassword || !emailFromAddress) {
+  if (emailProvider === 'resend') {
+    if (!resendApiKey || !emailFromAddress) {
+      throw new Error(
+        'Missing required Resend configuration (RESEND_API_KEY, EMAIL_FROM_ADDRESS) in production.'
+      );
+    }
+  } else if (!smtpHost || !smtpUser || !smtpPassword || !emailFromAddress) {
     throw new Error(
       'Missing required SMTP configuration (SMTP_HOST, SMTP_USER, SMTP_PASSWORD, EMAIL_FROM_ADDRESS) in production.'
     );
@@ -75,4 +90,7 @@ export const env: EnvConfig = {
   },
   emailWorkerPollMs: Number(process.env.EMAIL_WORKER_POLL_MS ?? '5000'),
   emailMaxAttempts: Number(process.env.EMAIL_MAX_ATTEMPTS ?? '5'),
+  emailProvider,
+  resendApiKey,
+  emailProcessingTimeoutMs: Number(process.env.EMAIL_PROCESSING_TIMEOUT_MS ?? '300000'),
 };

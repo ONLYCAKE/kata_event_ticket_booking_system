@@ -2,6 +2,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import { env } from '../../config/env';
 import { EmailOutboxRepository } from './email-outbox.repository';
 import { SmtpEmailProvider } from './email.provider';
+import { ResendEmailProvider } from './resend.provider';
 import { renderEmailTemplate } from './email.templates';
 import {
   EmailOutboxRecord,
@@ -13,9 +14,16 @@ import {
 
 type DbClient = PrismaClient | Prisma.TransactionClient;
 
+function createDefaultProvider(): EmailProvider {
+  if (env.emailProvider === 'resend') {
+    return new ResendEmailProvider(env.resendApiKey);
+  }
+  return new SmtpEmailProvider();
+}
+
 export class EmailService {
   constructor(
-    private readonly provider: EmailProvider = new SmtpEmailProvider(),
+    private readonly provider: EmailProvider = createDefaultProvider(),
     private readonly outboxRepo: EmailOutboxRepository = new EmailOutboxRepository(),
     private readonly maxAttempts: number = env.emailMaxAttempts
   ) {}
@@ -48,7 +56,8 @@ export class EmailService {
         await this.outboxRepo.markSent(job.id);
         sent += 1;
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Unknown SMTP error';
+        const message = err instanceof Error ? err.message : 'Unknown email provider error';
+        console.error(`[email-service] Delivery failed for job ${job.id}: ${message}`);
         await this.outboxRepo.markRetryOrFailed(job.id, job.attempts, this.maxAttempts, message);
         failed += 1;
       }
